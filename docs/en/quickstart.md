@@ -8,7 +8,7 @@ This page is for first-time Image to Editable PPT users. Prepare one or more sli
 
 - **Usage allowance**: conversion consumes substantial tokens. ChatGPT Pro is recommended; Plus users should proceed with caution, as reconstructing a 10-slide deck may use an entire five-hour allowance. Start with one slide for your first trial.
 - **Permissions**: we recommend running the skill in Codex with Full Access enabled. Otherwise, approval prompts may repeatedly interrupt the workflow. See [Installation and Configuration](/en/installation.md).
-- **OCR Token (recommended)**: a free Baidu AI Studio Access Token can significantly improve text reconstruction. On first use, the AI will ask for it once. Send it the Token, and it will handle the configuration. See [Installation and Configuration](/en/installation.md).
+- Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
 
 ## Fastest Way to Use It
 
@@ -29,7 +29,7 @@ In other agents that support explicit skill selection, select `image-to-editable
 ## First-Use Recommendations
 
 - Run the complete workflow on a single image first to confirm that the output quality and processing time meet your needs before starting a multi-page task.
-- When the AI asks for an OCR Token before conversion, take a minute to obtain and provide one. The skill can run without it, but text reconstruction quality will be lower.
+- The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 - Stay near your computer during conversion. If Full Access is not enabled, some steps may require manual approval.
 - Open the result in PowerPoint and confirm that text, shapes, and image assets can be edited independently. Check `final/validation.json` for validation details.
 

@@ -26,10 +26,10 @@ $image-to-editable-ppt 把 <path-to-deck.pdf> 转成可编辑 PPT。
 $image-to-editable-ppt 把 <path-to-image-based.pptx> 转成可编辑 PPT，保留每页的演讲者备注。
 ```
 
-## 配置 OCR Token
+## 本地文字测量
 
 ```text
-这是我申请的百度 AI Studio Access Token：<token>。请帮我配置到 editppt，用于文字校正。
+请重新生成本地文字标注，并对照原图复核小字、数字和单位。
 ```
 
 ## 配置第三方图片 API fallback

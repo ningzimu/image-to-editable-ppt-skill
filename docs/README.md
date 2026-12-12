@@ -28,7 +28,7 @@ Image to Editable PPT 是一个把图片、PDF、图片版 PPT 转成**对象级
 
 如果你想了解为什么这个 skill 这么设计、为什么费 token，看[设计理念](design.md)。
 
-如果你要安装、更新、配置 OCR Token 或第三方生图 API，看[安装与配置](installation.md)。
+如果你要安装、更新或配置第三方生图 API，看[安装与配置](installation.md)。
 
 如果你想理解完整转换过程和输出结构，看[标准工作流](workflow.md)。
 
@@ -38,9 +38,9 @@ Image to Editable PPT 是一个把图片、PDF、图片版 PPT 转成**对象级
 
 - [快速开始](quickstart.md)：第一次使用时的最短路径、示例命令和产物说明。
 - [设计理念](design.md)：对象级重建原则、重建-自检-修正循环，以及和 codex-ppt 的双 skill 分工。
-- [安装与配置](installation.md)：安装与更新方式、运行权限建议、OCR Token 申请、图片 backend 与第三方 API fallback。
+- [安装与配置](installation.md)：安装与更新方式、运行权限建议、图片 backend 与第三方 API fallback。
 - [标准工作流](workflow.md)：从输入归一化、页面分派、逐页重建到最终组装校验的完整流程和输出目录结构。
-- [常见问题](faq.md)：token 消耗、权限模式、OCR Token、还原精度、agent 支持等高频问题。
+- [常见问题](faq.md)：token 消耗、权限模式、还原精度、agent 支持等高频问题。
 - [示例提示词](prompts.md)：单图、多图、PDF、图片版 PPT 转换等可直接复用的提示词。
 
 ## 转换效果示例
@@ -56,7 +56,7 @@ Image to Editable PPT 是一个把图片、PDF、图片版 PPT 转成**对象级
 - 支持多种输入：单张图片、多张图片、多页 PDF、图片版 PPT，统一输出可编辑 `.pptx`。
 - 对象级重建：文字恢复为原生文本框，简单几何恢复为 PowerPoint 形状，复杂视觉元素保留为独立图片资产，三类对象可以分开调整。
 - 支持完整的原生曲线路径、虚线样式和端点箭头，可整体调整线条形状与样式；曲线路径不等同于数据驱动图表。 在 PowerPoint 中，右键曲线选择“编辑顶点”，再点端点或顶点，拖动出现的白色控制手柄即可调整曲度。
-- 测量驱动的文字还原：通过 OCR 为每页生成文字标注（框坐标 + 字号 + 字号分组），模型按测量值还原文字，同级文字字号自动保持一致，参见[安装与配置](installation.md)的 OCR Token 一节。
+- 文字测量在本机完成，无需 OCR 密钥。旧配置不会触发远程 OCR。内置检测器用重叠区域分析每页的文字位置、字高和字号分组。它不识别文字内容，AI 需要对照原图读字。密集小字、旋转文字、低对比度标签可能漏检或合并，尤其要复核小数点、单位和图表数值。图片生成、编辑和模型调用仍可能联网。
 - 多页并行重建：多页输入由主 agent 分派给 page worker/subagent 并行处理；单页输入由主 agent 本地执行同一重建流程。
 - 图片生成和编辑优先调用当前 agent 的内置 `image_gen.imagegen`；只有满足约定的降级条件时才调用 `editppt image`，由 CLI 在 Codex OAuth 和 OpenAI-compatible API 之间选择后端。
 - `.pptx` 输入的页面备注会原样复制到输出对应页，不翻译、不摘要、不改写。
@@ -68,7 +68,7 @@ Image to Editable PPT 是一个把图片、PDF、图片版 PPT 转成**对象级
 
 **如果没有强烈的可编辑需求，请不要使用这个 skill。** 更轻量的做法是直接使用 `gpt-image-2.5-sunburst` 的图像编辑能力：把不满意的那一页 PPT 图片发给它，让它针对性修改。
 
-**建议在 Codex 中使用「完全访问权限」执行本 skill**，否则 OCR、图片生成和子 agent 分派等步骤会被审批请求频繁打断，详见[安装与配置](installation.md)。
+**建议在 Codex 中使用「完全访问权限」执行本 skill**，否则图片生成和子 agent 分派等步骤会被审批请求频繁打断，详见[安装与配置](installation.md)。
 
 本 skill 不负责从文章、报告、大纲或想法直接生成全新 PPT。如果你要做的是「生成一份 PPT」，请使用 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)。
 

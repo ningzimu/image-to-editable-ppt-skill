@@ -69,8 +69,6 @@ def cmd_config(args: argparse.Namespace) -> int:
         argv.extend(["--model", args.model])
     if args.import_codex_ppt:
         argv.append("--import-codex-ppt")
-    if getattr(args, "paddle_ocr_token", None):
-        argv.extend(["--paddle-ocr-token", args.paddle_ocr_token])
     return run_script("runtime_env.py", argv)
 
 
@@ -472,7 +470,6 @@ runtime. API keys are masked in command output.
     config.add_argument("--base-url", help="OpenAI-compatible base URL, for example https://api.openai.com/v1.")
     config.add_argument("--clear-base-url", action="store_true", help="Remove OPENAI_BASE_URL from the config file.")
     config.add_argument("--model", help="Default image model for API fallback.")
-    config.add_argument("--paddle-ocr-token", metavar="TOKEN", help="PaddleOCR-VL token for content-aware text hints. Apply at https://aistudio.baidu.com/account/accessToken.")
     config.add_argument("--import-codex-ppt", action="store_true", help="Import compatible values from ~/.codex-ppt-skill/.env when present.")
     config.set_defaults(func=cmd_config)
 
@@ -610,15 +607,15 @@ Use this when a parent Agent selects image_gen.imagegen or when forcing other ba
     run_hints = run_sub.add_parser(
         "hints",
         help="Regenerate per-page text hints for a prepared run.",
-        description="Regenerate text_hints.json/png for every page (e.g. after configuring a PaddleOCR token mid-run).",
+        description="Regenerate text_hints.json/png for every page locally.",
         formatter_class=HELP_FORMATTER,
     )
     run_hints.add_argument("run", metavar="RUN", help="Run directory or deck_manifest.json path.")
-    run_hints.add_argument("--timeout", type=int, default=300, help="OCR job timeout in seconds.")
+    run_hints.add_argument("--timeout", type=int, help=argparse.SUPPRESS)
     run_hints.add_argument("--no-overlay", action="store_true", help="Skip the labeled overlay images.")
     run_hints.set_defaults(func=lambda args: run_script(
         "deck_text_hints.py",
-        [args.run, "--timeout", str(args.timeout)] + (["--no-overlay"] if args.no_overlay else []),
+        [args.run] + (["--no-overlay"] if args.no_overlay else []),
     ))
 
     finalize = run_sub.add_parser(
@@ -803,6 +800,9 @@ def main() -> int:
         return run_script("image_gen.py", [raw_argv[1], *raw_argv[2:]])
 
     parser = build_parser()
+    # Reject removed credential options before argparse can echo their values.
+    if raw_argv[:1] == ["config"] and any(arg.split("=", 1)[0] == "--paddle-ocr-token" for arg in raw_argv):
+        parser.error("Text measurement is local. Remove the obsolete OCR option.")
     args, extra = parser.parse_known_args()
     for attr in ("image_args", "process_args", "record_image_args", "page_args"):
         if hasattr(args, attr):

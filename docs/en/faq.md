@@ -14,13 +14,13 @@ This skill also does not generate a new presentation from an article, report, ou
 
 ## Why Is Full Access Recommended?
 
-The skill can run for a long time and automatically performs OCR, image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode repeatedly interrupts execution. Auto Approval mode is also known to block requests during OCR or image generation. If you are away from your computer, the conversion will stop. See [Installation and Configuration](/en/installation.md).
+The skill can run for a long time and automatically performs image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode repeatedly interrupts execution. Auto Approval mode is also known to block requests during image generation. If you are away from your computer, the conversion will stop. See [Installation and Configuration](/en/installation.md).
 
-## What Is an OCR Token? Is It Required?
+## Do I Need to Configure OCR?
 
-It is not required, but it is strongly recommended. The skill uses Baidu PaddleOCR-VL to correct text bounding boxes, font sizes, and font-size groups so that text restoration is based on measurements rather than visual estimates. Obtain a free Token from Baidu AI Studio at <https://aistudio.baidu.com/account/accessToken>. The free allowance is sufficient for personal use.
+Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
 
-On first use, the AI will ask for the Token once. Send it the Token, and the setting will persist. Without a Token, the skill falls back to built-in offline detection, which knows where text is and how large it is but does not recognize the content, so text reconstruction quality will be lower.
+The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 
 ## Which Input Formats Are Supported?
 
@@ -44,7 +44,7 @@ Image generation and editing prefer the current agent's built-in `image_gen.imag
 
 ## How Do I Update the Skill?
 
-Ask your agent to update it by sending: “Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill”. Alternatively, download the latest zip from Releases, replace the existing directory, and restart the agent. API credentials and the OCR Token are stored outside the skill directory in `~/.editppt/config.yaml`, so updates do not remove them. See [Installation and Configuration](/en/installation.md).
+Ask your agent to update it by sending: “Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill”. Alternatively, download the latest zip from Releases, replace the existing directory, and restart the agent. API credentials are stored outside the skill directory in `~/.editppt/config.yaml`, so updates do not remove them. See [Installation and Configuration](/en/installation.md).
 
 ## What Should I Do If a Conversion Stops Partway Through?
 

@@ -6,6 +6,7 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ### Improvements
 
+- Measure text locally without OCR credentials or uploads, including on installations with legacy tokens. Recover more small labels beside graphics and large titles with overlapping strips at two scales.
 - Show each placed, separated asset once below the page comparison to help catch clipped strokes and residual backgrounds.
 - Speed up chroma-key removal on repeated colors with a bounded, per-image cache and histogram-based alpha counts.
 - Shorten page instructions and clarify how to check detached strokes, arrowheads and shadows against the source.

@@ -14,13 +14,13 @@
 
 ## Q：为什么建议使用「完全访问权限」？
 
-本 skill 运行时间较长，会自动执行 OCR、图片生成/编辑、文件读写、子 agent 分派和长时间轮询。「请求批准」模式会频繁打断执行；「替我审批」模式已知仍可能在 OCR 或图片生成阶段拦截请求——如果你不在电脑旁，转换流程会停住。详见[安装与配置](installation.md)。
+本 skill 运行时间较长，会自动执行图片生成/编辑、文件读写、子 agent 分派和长时间轮询。「请求批准」模式会频繁打断执行；「替我审批」模式已知仍可能在图片生成阶段拦截请求——如果你不在电脑旁，转换流程会停住。详见[安装与配置](installation.md)。
 
-## Q：OCR Token 是什么？必须配置吗？
+## Q：需要配置 OCR 吗？
 
-不是必须，但强烈推荐。本 skill 通过百度 PaddleOCR-VL 校正文字的框坐标、字号和字号分组，让文字还原以测量值为准而不是目测。Token 到百度 AI Studio 免费申请：<https://aistudio.baidu.com/account/accessToken>，个人使用免费额度完全够用。
+文字测量在本机完成，无需 OCR 密钥。旧配置不会触发远程 OCR。
 
-首次使用时 AI 会主动询问你一次，把 Token 发给它即可，一次配置长期生效。不配置也能运行，skill 会退化为内置离线检测（知道文字在哪、多大，但不识别内容），文字还原质量会打折扣。
+内置检测器用重叠区域分析每页的文字位置、字高和字号分组。它不识别文字内容，AI 需要对照原图读字。密集小字、旋转文字、低对比度标签可能漏检或合并，尤其要复核小数点、单位和图表数值。图片生成、编辑和模型调用仍可能联网。
 
 ## Q：支持哪些输入？
 
@@ -44,7 +44,7 @@
 
 ## Q：如何更新 skill 到最新版本？
 
-直接让 agent 帮你更新（发一句「更新 image-to-editable-ppt 这个 skill，地址是 https://github.com/ningzimu/image-to-editable-ppt-skill」），或从 Releases 下载最新 zip 替换原目录，然后重启 agent 生效。API 凭据和 OCR Token 保存在 `~/.editppt/config.yaml`，在 skill 目录之外，更新不会丢失。详见[安装与配置](installation.md)。
+直接让 agent 帮你更新（发一句「更新 image-to-editable-ppt 这个 skill，地址是 https://github.com/ningzimu/image-to-editable-ppt-skill」），或从 Releases 下载最新 zip 替换原目录，然后重启 agent 生效。API 凭据 保存在 `~/.editppt/config.yaml`，在 skill 目录之外，更新不会丢失。详见[安装与配置](installation.md)。
 
 ## Q：转换到一半停住了怎么办？
 

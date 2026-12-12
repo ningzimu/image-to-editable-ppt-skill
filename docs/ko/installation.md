@@ -8,7 +8,7 @@
 image-to-editable-ppt skill을 설치해 주세요. 주소는 https://github.com/ningzimu/image-to-editable-ppt-skill 입니다.
 ```
 
-설치 후 일반 변환, 이미지 API 폴백, OCR Token 설정은 AI가 실행 중 확인하고 처리합니다. AI가 요청할 때 타사 API 정보나 OCR Token만 제공하면 됩니다.
+AI는 필요한 `editppt` CLI를 자동으로 확인하고 설치합니다. 타사 이미지 서비스를 사용할 때만 해당 API 정보를 제공하세요.
 
 ## 수동 설치
 
@@ -31,13 +31,13 @@ image-to-editable-ppt skill을 업데이트해 주세요. 주소는 https://gith
 
 수동으로 업데이트하려면 [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases)에서 최신 zip을 내려받아 압축을 풀고 기존 `image-to-editable-ppt` 디렉터리를 교체하세요. 업데이트 후 agent를 다시 시작하면 적용됩니다.
 
-업데이트는 안전합니다. 이미지 API 자격 증명과 OCR Token은 skill 설치 디렉터리 밖의 `~/.editppt/config.yaml`(Windows에서는 `%USERPROFILE%\.editppt\config.yaml`)에 저장되므로 업데이트하거나 다시 설치해도 사라지지 않습니다. 각 버전의 변경 사항은 [Releases 페이지](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) 또는 저장소의 `CHANGELOG.md`에서 확인할 수 있습니다.
+업데이트는 안전합니다. 이미지 API 자격 증명은 skill 설치 디렉터리 밖의 `~/.editppt/config.yaml`(Windows에서는 `%USERPROFILE%\.editppt\config.yaml`)에 저장되므로 업데이트하거나 다시 설치해도 사라지지 않습니다. 각 버전의 변경 사항은 [Releases 페이지](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) 또는 저장소의 `CHANGELOG.md`에서 확인할 수 있습니다.
 
 ## 실행 권한 권장 사항
 
 **Codex에서 이 skill을 실행할 때는 “전체 액세스 권한” 사용을 권장합니다.**
 
-이 skill은 실행 시간이 길며 OCR, 이미지 생성/편집, 파일 읽기·쓰기, 하위 agent 분배, 장시간 폴링 등의 단계를 자동으로 수행합니다. “승인 요청” 모드는 실행을 자주 중단해 일부 단계를 막을 수 있으며, 특히 하위 agent 환경에서 문제가 될 수 있습니다. “대신 승인” 모드도 OCR이나 이미지 생성/편집 또는 타사 API 호출 단계에서 요청을 차단하고 수동 승인을 요구할 수 있습니다. 사용자가 컴퓨터 앞에 없으면 변환 흐름이 멈출 수 있습니다.
+이 skill은 실행 시간이 길며 이미지 생성/편집, 파일 읽기·쓰기, 하위 agent 분배, 장시간 폴링 등의 단계를 자동으로 수행합니다. “승인 요청” 모드는 실행을 자주 중단해 일부 단계를 막을 수 있으며, 특히 하위 agent 환경에서 문제가 될 수 있습니다. “대신 승인” 모드도 이미지 생성/편집 또는 타사 API 호출 단계에서 요청을 차단하고 수동 승인을 요구할 수 있습니다. 사용자가 컴퓨터 앞에 없으면 변환 흐름이 멈출 수 있습니다.
 
 ![Codex 전체 액세스 권한 설정 예시](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/codex-full-access-permission.png)
 
@@ -48,15 +48,11 @@ image-to-editable-ppt skill을 업데이트해 주세요. 주소는 https://gith
 - 이 skill이 의존하는 `editppt` 명령줄 도구는 AI가 skill 실행 과정에서 자동으로 설치하므로 사용자가 명령을 직접 실행할 필요가 없습니다.
 - 모델의 기본 이해 능력과 skill 준수 능력에 따라 gpt-5.5 미만 모델의 사용 결과는 보장하지 않습니다.
 
-## OCR Token(권장 구성)
+## 로컬 텍스트 측정
 
-이 skill은 타사 OCR 서비스(바이두 PaddleOCR-VL)로 텍스트 상자 좌표, 글자 크기, 크기 그룹을 보정해 텍스트 복원 품질을 크게 높입니다. 원리는 [설계 철학](/ko/design.md)을 참고하세요.
+텍스트 측정은 OCR 키 없이 로컬에서 실행됩니다. 기존 설정으로 원격 OCR이 실행되지 않습니다.
 
-**사용자가 할 일은 Token 신청 하나뿐입니다.** 바이두 AI Studio에서 Access Token을 신청하세요: <https://aistudio.baidu.com/account/accessToken>. 개인 사용의 경우 현재 무료 할당량으로 충분하며 추가 비용이 없습니다.
-
-최초 사용 시 Token이 설정되어 있지 않으면 AI가 한 번 요청합니다. Token을 전달하면 AI가 사용자 수준 설정 `~/.editppt/config.yaml`에 민감한 값을 가려 저장하며, 한 번 구성하면 계속 적용되어 다시 묻지 않습니다.
-
-Token 없이도 실행할 수 있습니다. 이 경우 skill은 내장 오프라인 감지기(텍스트 위치와 크기를 알지만 내용을 인식하지 않는 순수 기하 측정)로 폴백하므로 텍스트 복원 품질이 낮아질 수 있습니다.
+내장 감지기가 겹치는 영역을 분석해 줄 위치, 글자 높이와 크기 그룹을 추정합니다. AI가 원본에서 글자를 직접 읽습니다. 작거나 기울어진 글자와 대비가 낮은 레이블은 누락되거나 합쳐질 수 있으므로 소수점, 단위와 차트 수치를 확인하세요. 모델 호출과 이미지 생성 및 편집은 네트워크를 사용할 수 있습니다.
 
 ## 이미지 Backend 및 타사 API 구성
 

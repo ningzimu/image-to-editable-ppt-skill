@@ -26,10 +26,10 @@ $image-to-editable-ppt Convert <path-to-deck.pdf> into an editable PowerPoint pr
 $image-to-editable-ppt Convert <path-to-image-based.pptx> into an editable PowerPoint presentation and preserve the speaker notes on every slide.
 ```
 
-## Configure an OCR Token
+## Local Text Measurement
 
 ```text
-Here is my Baidu AI Studio Access Token: <token>. Configure it in editppt for text correction.
+Regenerate the local text measurements and check small print, numbers and units against the original.
 ```
 
 ## Configure a Third-Party Image API Fallback

@@ -28,7 +28,7 @@ If you just want to get started, see [Quick Start](/en/quickstart.md).
 
 To understand why the skill is designed this way and why it consumes substantial tokens, see [Design Principles](/en/design.md).
 
-For installation, updates, OCR Token setup, or third-party image API configuration, see [Installation and Configuration](/en/installation.md).
+For installation, updates, or third-party image API configuration, see [Installation and Configuration](/en/installation.md).
 
 To understand the complete conversion process and output structure, see [Standard Workflow](/en/workflow.md).
 
@@ -38,9 +38,9 @@ If you are already using the skill and run into problems, see [FAQ](/en/faq.md).
 
 - [Quick Start](/en/quickstart.md): the shortest path for first-time users, example commands, and output files.
 - [Design Principles](/en/design.md): object-level reconstruction, the rebuild–self-check–revision loop, and how this skill works alongside codex-ppt.
-- [Installation and Configuration](/en/installation.md): installation and update options, recommended permissions, OCR Token setup, image backends, and third-party API fallback.
+- [Installation and Configuration](/en/installation.md): installation and update options, recommended permissions, image backends, and third-party API fallback.
 - [Standard Workflow](/en/workflow.md): the complete flow from input normalization and page dispatch through page reconstruction, final assembly, validation, and the output directory structure.
-- [FAQ](/en/faq.md): common questions about token usage, permission modes, OCR Tokens, reconstruction accuracy, and agent support.
+- [FAQ](/en/faq.md): common questions about token usage, permission modes, reconstruction accuracy, and agent support.
 - [Example Prompts](/en/prompts.md): reusable prompts for converting a single image, multiple images, a PDF, or an image-based PowerPoint file.
 
 ## Conversion Examples
@@ -56,7 +56,7 @@ If you are already using the skill and run into problems, see [FAQ](/en/faq.md).
 - Multiple input formats: convert a single image, multiple images, a multi-page PDF, or an image-based PowerPoint file into an editable `.pptx`.
 - Object-level reconstruction: text becomes native text boxes, simple geometry becomes PowerPoint shapes, and complex visual elements remain separate image assets, so all three object types can be adjusted independently.
 - Supports complete native curve paths, dash styles, and endpoint arrows for editing a whole line’s shape and style; curve paths are not data-linked charts. In PowerPoint, right-click a curve, choose **Edit Points**, select an endpoint or vertex, and drag its white control handle to adjust curvature.
-- Measurement-driven text restoration: OCR generates text annotations for every page, including bounding boxes, font sizes, font-size groups, and recognized text. The model reconstructs text from these measurements and automatically keeps same-level text at consistent sizes. See the OCR Token section in [Installation and Configuration](/en/installation.md).
+- Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR. The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 - Parallel multi-page reconstruction: the main agent dispatches multi-page inputs to page workers/subagents in parallel; single-page inputs use the same reconstruction flow locally in the main agent.
 - Image generation and editing prefer the current agent's built-in `image_gen.imagegen` tool. Only defined fallback conditions invoke `editppt image`, whose CLI selects between Codex OAuth and an OpenAI-compatible API.
 - Speaker notes from `.pptx` inputs are copied unchanged to the matching output pages without translation, summarization, or rewriting.
@@ -68,7 +68,7 @@ If you are already using the skill and run into problems, see [FAQ](/en/faq.md).
 
 **Do not use this skill unless you have a strong need for editability.** A lighter alternative is to use `gpt-image-2.5-sunburst` directly: send it the slide image you want to change and ask it to make the targeted edits.
 
-**We recommend running this skill in Codex with Full Access enabled.** Otherwise, approval prompts may repeatedly interrupt OCR, image generation, and subagent dispatch. See [Installation and Configuration](/en/installation.md).
+**We recommend running this skill in Codex with Full Access enabled.** Otherwise, approval prompts may repeatedly interrupt image generation and subagent dispatch. See [Installation and Configuration](/en/installation.md).
 
 This skill does not create a new presentation from an article, report, outline, or idea. If your goal is to generate a presentation, use [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
 

@@ -8,7 +8,7 @@
 安装 image-to-editable-ppt 这个 skill，地址是 https://github.com/ningzimu/image-to-editable-ppt-skill
 ```
 
-安装后，正常转换、图片 API fallback 和 OCR Token 配置都由 AI 在执行过程中检查和处理；你只需要在 AI 询问时提供第三方 API 信息或 OCR Token。
+AI 会自动检查并安装所需的 `editppt` 命令行工具。只有启用第三方生图服务时才需要提供相应的 API 信息。
 
 ## 手动安装
 
@@ -31,13 +31,13 @@ ln -s /path/to/image-to-editable-ppt-skill/skills/image-to-editable-ppt ~/.codex
 
 手动更新时，从 [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) 下载最新 zip，解压后替换原来的 `image-to-editable-ppt` 目录。更新完成后重启 agent 生效。
 
-更新是安全的：图片 API 凭据和 OCR Token 都保存在 `~/.editppt/config.yaml`（Windows 下为 `%USERPROFILE%\.editppt\config.yaml`），在 skill 安装目录之外，更新或重装不会丢失。每个版本的变更内容可以查看 [Releases 页面](https://github.com/ningzimu/image-to-editable-ppt-skill/releases)或仓库的 `CHANGELOG.md`。
+更新是安全的：图片 API 凭据保存在 `~/.editppt/config.yaml`（Windows 下为 `%USERPROFILE%\.editppt\config.yaml`），在 skill 安装目录之外，更新或重装不会丢失。每个版本的变更内容可以查看 [Releases 页面](https://github.com/ningzimu/image-to-editable-ppt-skill/releases)或仓库的 `CHANGELOG.md`。
 
 ## 运行权限建议
 
 **建议在 Codex 中使用「完全访问权限」执行本 skill。**
 
-本 skill 运行时间较长，并且会自动执行 OCR、图片生成/编辑、文件读写、子 agent 分派和长时间轮询等步骤。「请求批准」模式会频繁打断执行，可能阻塞部分步骤，尤其是在子 agent 环境里。「替我审批」模式已知仍可能在 OCR 阶段、图片生成/编辑阶段或第三方 API 调用阶段拦截请求，要求你手动审批；如果你不在电脑旁，转换流程会停住。
+本 skill 运行时间较长，并且会自动执行图片生成/编辑、文件读写、子 agent 分派和长时间轮询等步骤。「请求批准」模式会频繁打断执行，可能阻塞部分步骤，尤其是在子 agent 环境里。「替我审批」模式已知仍可能在图片生成/编辑阶段或第三方 API 调用阶段拦截请求，要求你手动审批；如果你不在电脑旁，转换流程会停住。
 
 ![Codex 完全访问权限设置示意](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/codex-full-access-permission.png)
 
@@ -48,15 +48,11 @@ ln -s /path/to/image-to-editable-ppt-skill/skills/image-to-editable-ppt ~/.codex
 - 本 skill 依赖的 `editppt` 命令行工具是 AI 在执行 skill 的过程中自动安装的，不需要你手动执行任何命令。
 - 受限于模型基础理解能力和对 skill 的遵循能力，不保证 gpt-5.5 以下模型的使用效果。
 
-## OCR Token（推荐配置）
+## 本地文字测量
 
-本 skill 通过第三方 OCR 服务（百度 PaddleOCR-VL）来校正文字的大小和位置，显著提升文字还原质量，原理参见[设计理念](design.md)。
+文字测量在本机完成，无需 OCR 密钥。旧配置不会触发远程 OCR。
 
-**你只需要做一个动作——申请 Token**：到百度 AI Studio 申请 Access Token：<https://aistudio.baidu.com/account/accessToken>。对个人使用来说，目前免费额度完全够用，可以放心申请，无额外费用。
-
-首次使用时如果还没配置 Token，AI 会主动询问你一次——把申请到的 Token 发给它即可，AI 会帮你写入用户级配置（`~/.editppt/config.yaml`，遮蔽存储），一次配置长期生效，之后不再提示。
-
-不提供 Token 也能运行：skill 会退化为内置的离线检测器（纯几何测量，不识别内容），文字还原质量会有折扣。
+内置检测器用重叠区域分析每页的文字位置、字高和字号分组。它不识别文字内容，AI 需要对照原图读字。密集小字、旋转文字、低对比度标签可能漏检或合并，尤其要复核小数点、单位和图表数值。图片生成、编辑和模型调用仍可能联网。
 
 ## 图片 Backend 与第三方 API 配置
 

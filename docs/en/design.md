@@ -16,9 +16,9 @@ For structured regions such as tables, charts, and flowcharts, the skill priorit
 
 ## Measurement-Driven Text Restoration
 
-Text size and position are not estimated by eye. At the start of a conversion, the entire input is submitted to OCR (PaddleOCR-VL) as a batch task. OCR generates text annotations for every page: precise bounding boxes, font sizes measured from the source image's ink, same-level font-size groups, and recognized text. The AI reconstructs text from these measurements and automatically keeps same-level text at consistent sizes.
+Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
 
-Without an OCR Token, the skill falls back to its built-in offline detector. This detector performs geometric measurement only: it knows where text is and how large it is, but it does not recognize the content. Text reconstruction quality will therefore be lower. This is why we recommend spending a minute to obtain a free Token. See [Installation and Configuration](/en/installation.md).
+The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 
 ## Rebuild → Self-Check → Page-Level Revision
 

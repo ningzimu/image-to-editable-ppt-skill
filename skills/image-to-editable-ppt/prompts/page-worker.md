@@ -35,7 +35,7 @@ Execution:
 
 Required outputs: manifest.json, imagegen-jobs.json, page.pptx, preview.png, split_assets_contact.png, validation.json, page_result.json. Success requires all outputs and top-level validation `passed: true` per manifest-schema.md.
 
-Routine repairs and recorded fallbacks need no extra confirmation. Respect runtime approvals. The parent handles OCR confirmation. Never retry a failed tool without changing inputs or conditions. If blocked after applicable fallbacks, preserve progress, write validation.json with `passed: false` and the concrete cause/error, and list only existing artifacts in page_result.json. Never fabricate outputs, approximate a page or request an unconditional restart.
+Routine repairs and recorded fallbacks need no extra confirmation. Respect runtime approvals. Never retry a failed tool without changing inputs or conditions. If blocked after applicable fallbacks, preserve progress, write validation.json with `passed: false` and the concrete cause/error, and list only existing artifacts in page_result.json. Never fabricate outputs, approximate a page or request an unconditional restart.
 
 Return only available artifact paths (omit missing artifacts on failure):
 page_manifest=`<absolute path>`

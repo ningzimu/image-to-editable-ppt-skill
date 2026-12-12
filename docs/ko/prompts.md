@@ -26,10 +26,10 @@ $image-to-editable-ppt <path-to-deck.pdf>를 편집 가능한 PPT로 변환해 �
 $image-to-editable-ppt <path-to-image-based.pptx>를 편집 가능한 PPT로 변환하고 각 페이지의 발표자 노트를 유지해 주세요.
 ```
 
-## OCR Token 구성
+## 로컬 텍스트 측정
 
 ```text
-제가 신청한 바이두 AI Studio Access Token은 <token>입니다. 텍스트 보정에 사용하도록 editppt에 구성해 주세요.
+로컬 텍스트 측정값을 다시 생성하고 작은 글자, 숫자와 단위를 원본과 비교하세요.
 ```
 
 ## 타사 이미지 API 폴백 구성

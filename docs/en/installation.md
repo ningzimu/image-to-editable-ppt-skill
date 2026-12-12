@@ -8,7 +8,7 @@ We recommend sending the following sentence directly to your agent and letting i
 Install the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill
 ```
 
-After installation, the AI checks and handles normal conversion requirements, image API fallback, and OCR Token configuration as part of the workflow. You only need to provide third-party API details or an OCR Token when asked.
+The AI checks and installs the required `editppt` CLI automatically. Provide third-party API details only if you use a third-party image service.
 
 ## Manual Installation
 
@@ -31,13 +31,13 @@ Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to
 
 To update manually, download the latest zip from [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases), extract it, and replace the existing `image-to-editable-ppt` directory. Restart the agent when the update is complete.
 
-Updates are safe: image API credentials and the OCR Token are stored outside the skill installation directory in `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows), so updates and reinstalls will not remove them. See the [Releases page](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) or the repository's `CHANGELOG.md` for changes in each version.
+Updates are safe: image API credentials are stored outside the skill installation directory in `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows), so updates and reinstalls will not remove them. See the [Releases page](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) or the repository's `CHANGELOG.md` for changes in each version.
 
 ## Recommended Permissions
 
 **We recommend running this skill in Codex with Full Access enabled.**
 
-The skill can run for a long time and automatically performs OCR, image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode can repeatedly interrupt execution and may block some steps, especially in subagent environments. Auto Approval mode is also known to stop requests during OCR, image generation or editing, or third-party API calls and require manual approval. If you are away from your computer, the conversion will stop.
+The skill can run for a long time and automatically performs image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode can repeatedly interrupt execution and may block some steps, especially in subagent environments. Auto Approval mode is also known to stop requests during image generation or editing, or third-party API calls and require manual approval. If you are away from your computer, the conversion will stop.
 
 ![Codex Full Access setting](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/codex-full-access-permission.png)
 
@@ -48,15 +48,11 @@ The skill can run for a long time and automatically performs OCR, image generati
 - The AI automatically installs the `editppt` command-line tool required by this skill during execution. You do not need to run any installation commands yourself.
 - Because results depend on the model's underlying reasoning and its ability to follow the skill, performance is not guaranteed with models below gpt-5.5.
 
-## OCR Token (Recommended)
+## Local Text Measurement
 
-This skill uses a third-party OCR service (Baidu PaddleOCR-VL) to correct text size and position, substantially improving text reconstruction quality. See [Design Principles](/en/design.md) for how it works.
+Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
 
-**You only need to do one thing—obtain a Token**: request an Access Token from Baidu AI Studio at <https://aistudio.baidu.com/account/accessToken>. The current free allowance is more than sufficient for personal use, with no additional charge.
-
-If no Token has been configured on first use, the AI will ask for it once. Send it the Token, and the AI will store it in the masked user-level configuration at `~/.editppt/config.yaml`. The setting persists, so you will not be asked again.
-
-The skill also works without a Token by falling back to its built-in offline detector. This detector performs geometric measurement only and does not recognize text content, so text reconstruction quality will be lower.
+The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 
 ## Image Backend and Third-Party API Configuration
 
