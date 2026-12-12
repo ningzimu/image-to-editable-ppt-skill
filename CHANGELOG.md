@@ -4,21 +4,23 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ## Unreleased
 
+## 0.5.0
+
 ### Improvements
 
-- Remove the remote OCR integration. Text hints now estimate line positions, glyph heights and size groups locally without an OCR key or upload. The model reads the text from the source image. Model inference and image generation or editing may still require network access.
-- Detect small labels beside graphics and large titles more reliably with overlapping strips at two scales.
-- Show each placed, separated asset once below the page comparison to help catch clipped strokes and residual backgrounds.
-- Speed up chroma-key removal on repeated colors with a bounded, per-image cache and histogram-based alpha counts.
-- Shorten page instructions and clarify how to check detached strokes, arrowheads and shadows against the source.
+- Remove the remote OCR integration. Text hints now estimate line positions, glyph heights and size groups locally without an OCR key or upload. The model reads the text from the source image. Model inference and image generation or editing may still require network access. (#53)
+- Detect small labels beside graphics and large titles more reliably with overlapping strips at two scales. (#53)
+- Show each placed, separated asset once below the page comparison to help catch clipped strokes and residual backgrounds. (#53)
+- Speed up chroma-key removal on repeated colors with a bounded, per-image cache and histogram-based alpha counts. (#53)
+- Shorten page instructions and clarify how to check detached strokes, arrowheads and shadows against the source. (#53)
 
 ### Fixes
 
-- Avoid echoing credentials in errors for unsupported configuration options and malformed YAML. Preserve unrelated settings when updating image configuration.
+- Avoid echoing credentials in errors for unsupported configuration options and malformed YAML. Preserve unrelated settings when updating image configuration. (#53)
 
 ### Documentation
 
-- Update the Chinese, English and Korean guides with local image API configuration, editing limits and three examples showing the source, the reconstructed slide and its separate objects.
+- Update the Chinese, English and Korean guides with local image API configuration, editing limits and three examples showing the source, the reconstructed slide and its separate objects. (#53)
 
 - Replace the Spire.Presentation sponsor icon with the official e-iceblue logo supplied by the sponsor across all README and documentation languages. (#46)
 
