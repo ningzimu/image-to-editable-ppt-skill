@@ -171,7 +171,7 @@ class SizeGroupClusterTest(unittest.TestCase):
 
 
 class DeckTextHintsTest(unittest.TestCase):
-    def test_offline_fallback_writes_hints_per_page(self):
+    def test_local_detector_writes_hints_per_page(self):
         import json as _json
         import os as _os
         import subprocess as _sub
@@ -193,8 +193,7 @@ class DeckTextHintsTest(unittest.TestCase):
                           for p in ("page_001", "page_002")]}))
 
             env = dict(_os.environ)
-            env.pop("PADDLE_OCR_TOKEN", None)
-            env["EDITPPT_CONFIG_HOME"] = str(Path(tmp) / "nohome")  # 避免读取本机 token 配置
+            env["EDITPPT_CONFIG_HOME"] = str(Path(tmp) / "nohome")
             result = _sub.run([sys.executable, str(RUNTIME_DIR / "deck_text_hints.py"), str(run_dir)],
                               env=env, text=True, capture_output=True)
             self.assertEqual(0, result.returncode, result.stderr)
@@ -204,57 +203,133 @@ class DeckTextHintsTest(unittest.TestCase):
                 self.assertTrue(hints_path.exists())
                 hints = _json.loads(hints_path.read_text())
                 self.assertEqual("builtin-ink", hints["backend"])
-                self.assertTrue(hints["lines"], "fallback detector must report the drawn text")
+                self.assertTrue(hints["lines"], "local detector must report the drawn text")
+                self.assertTrue(all("text" not in line for line in hints["lines"]))
                 self.assertTrue((run_dir / "pages" / page_id / "text_hints.png").exists())
+            for command in ([RUNTIME_DIR / "main.py", "run", "hints"], [RUNTIME_DIR / "deck_text_hints.py"]):
+                result = _sub.run([sys.executable, *command, run_dir, "--timeout", "1"],
+                                  env=env, text=True, capture_output=True)
+                self.assertEqual(2, result.returncode)
 
 
-class PaddleScaleTest(unittest.TestCase):
-    def test_ocr_coordinates_rescale_to_source_resolution(self):
-        from paddle_text_hints import text_blocks_to_lines
-
+class LocalMeasurementTests(unittest.TestCase):
+    def test_tall_graphic_does_not_swallow_small_rows(self):
+        from text_hints import local_rows, merge_lines
         image = Image.new("RGB", IMAGE_SIZE, "white")
-        true_box = draw_glyph_block(ImageDraw.Draw(image), 200, 100, glyph_h=24, chars=8)
+        draw = ImageDraw.Draw(image)
+        draw.rectangle((0, 50, 400, 550), fill="#141414")
+        draw_glyph_block(draw, 480, 195, glyph_h=14, chars=18, lines=2)
         gray = np.asarray(image.convert("L"), dtype=np.float32)
-        # OCR 在半分辨率渲染页面：bbox 坐标除以 2，需要 scale 2 映射回 source。
-        half_bbox = [true_box[0] / 2 - 3, true_box[1] / 2 - 3,
-                     (true_box[0] + true_box[2]) / 2 + 3, (true_box[1] + true_box[3]) / 2 + 3]
-        pruned = {"parsing_res_list": [
-            {"block_label": "text", "block_content": "示例文字", "block_bbox": half_bbox}]}
+        mask = binarize_page(gray)
+        lines = measure_leaves(gray, mask, local_rows(mask, 6), 6)
+        rows = merge_lines(lines, lines)
+        self.assertEqual(2, len(rows))
+        for line, top in zip(sorted(rows, key=lambda row: row["box_px"][1]), (195, 216)):
+            x, y, w, h = line["box_px"]
+            self.assertAlmostEqual(480 + 107, x + w / 2, delta=4)
+            self.assertAlmostEqual(top + 7, y + h / 2, delta=2)
+            self.assertAlmostEqual(14, line["glyph_height_px"], delta=1)
 
-        lines = text_blocks_to_lines(pruned, gray, 6, scale_x=2.0, scale_y=2.0)
-
-        self.assertEqual(1, len(lines))
-        line = lines[0]
-        self.assertEqual("ink-measured", line["glyph_source"])
-        self.assertAlmostEqual(24, line["glyph_height_px"], delta=2)
-        cx = line["box_px"][0] + line["box_px"][2] / 2
-        self.assertAlmostEqual(true_box[0] + true_box[2] / 2, cx, delta=10)
-
-
-class SynthesizePdfTest(unittest.TestCase):
-    def test_images_bundle_into_one_pdf_page_per_image(self):
+    def test_unknown_config_options_never_echo_values_or_write_config(self):
+        import os
+        import subprocess
         import tempfile
-        from deck_text_hints import synthesize_pdf
-        import fitz
 
         with tempfile.TemporaryDirectory() as tmp:
-            sizes = [(1280, 720), (900, 1200)]
-            page_dirs = []
-            for index, size in enumerate(sizes):
-                page_dir = Path(tmp) / f"page_{index:03d}"
-                page_dir.mkdir()
-                Image.new("RGB", size, "white").save(page_dir / "source.png")
-                page_dirs.append(page_dir)
-            out = Path(tmp) / "bundle.pdf"
+            env = dict(os.environ, EDITPPT_CONFIG_HOME=tmp)
+            for script in ("main.py", "runtime_env.py"):
+                for args in (["--unknown", "dummy-value"], ["--unknown=dummy-value"]):
+                    result = subprocess.run(
+                        [sys.executable, RUNTIME_DIR / script, "config", "--model", "test", *args],
+                        env=env, text=True, capture_output=True)
+                    self.assertEqual(2, result.returncode)
+                    self.assertNotIn("dummy-value", result.stderr + result.stdout)
+                    self.assertFalse((Path(tmp) / "config.yaml").exists())
 
-            synthesize_pdf(page_dirs, out)
+    def test_forwarded_commands_reject_tokens_before_subprocesses(self):
+        import subprocess
 
-            document = fitz.open(out)
-            self.assertEqual(2, len(document))
-            for page, size in zip(document, sizes):
-                self.assertAlmostEqual(size[0], page.rect.width, delta=1)
-                self.assertAlmostEqual(size[1], page.rect.height, delta=1)
-            document.close()
+        for command in (["page", "hints", "."], ["image", "generate", "--dry-run"]):
+            for args in (["--token", "dummy-value"], ["--access-token=dummy-value"]):
+                result = subprocess.run([sys.executable, RUNTIME_DIR / "main.py", *command, *args],
+                                        text=True, capture_output=True)
+                self.assertEqual(2, result.returncode)
+                self.assertNotIn("dummy-value", result.stderr + result.stdout)
+
+    def test_invalid_config_never_prints_source_lines(self):
+        import os
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, EDITPPT_CONFIG_HOME=tmp)
+            (Path(tmp) / "config.yaml").write_text("UNRELATED: [dummy-value}\n")
+            for command in (["doctor"], ["config"], ["image", "generate", "--dry-run"]):
+                result = subprocess.run([sys.executable, RUNTIME_DIR / "main.py", *command],
+                                        env=env, text=True, capture_output=True)
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("Invalid config file", result.stderr)
+                self.assertNotIn("dummy-value", result.stderr + result.stdout)
+
+    def test_same_row_fragments_only_merge_within_a_line(self):
+        from text_hints import merge_lines
+
+        whole = {"box_px": [0, 0, 240, 30], "line_count": 1}
+        fragment = {"box_px": [30, 1, 40, 30], "line_count": 1}
+        neighbor = {"box_px": [30, 22, 40, 30], "line_count": 1}
+        self.assertEqual([whole, neighbor], merge_lines([fragment, neighbor], [whole]))
+
+    def test_local_measurements_ignore_unrelated_settings_and_never_connect(self):
+        import json
+        import os
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            # Install before CLI startup and in every Python subprocess. A
+            # caught connection error must also fail the test.
+            (work / "sitecustomize.py").write_text(
+                "import sys, os\n"
+                "def audit(event, args):\n"
+                "    if event in ('socket.connect', 'socket.getaddrinfo', 'urllib.Request'):\n"
+                "        open(os.environ['ATTEMPT'], 'a').close()\n"
+                "        raise PermissionError('blocked')\n"
+                "sys.addaudithook(audit)\n"
+            )
+            image = work / "single.png"
+            Image.new("RGB", (320, 180), "white").save(image)
+            for configured in (False, True):
+                home = work / str(configured)
+                home.mkdir()
+                env = dict(os.environ, EDITPPT_CONFIG_HOME=str(home), CODEX_PPT_HOME=str(home),
+                           CODEX_AUTH_FILE=str(home / "absent"), ATTEMPT=str(work / "attempt"),
+                           PYTHONPATH=str(work))
+                env.pop("UNRELATED_SETTING", None)
+                env.pop("OPENAI_API_KEY", None)
+                if configured:
+                    (home / "config.yaml").write_text("UNRELATED_SETTING: dormant-value\n")
+                    env["UNRELATED_SETTING"] = "unused-value"
+
+                def cli(*args):
+                    result = subprocess.run([sys.executable, str(RUNTIME_DIR / "main.py"), *args],
+                                            env=env, text=True, capture_output=True, check=True)
+                    for word in ("UNRELATED_SETTING", "dormant", "unused-value", "ASK THE USER"):
+                        self.assertNotIn(word, result.stdout + result.stderr)
+                    return result.stdout
+
+                cli("setup")
+                self.assertTrue(json.loads(cli("doctor", "--json"))["text_hints"]["local"])
+                cli("config", "--model", "local-test")
+                if configured:
+                    self.assertIn("dormant-value", (home / "config.yaml").read_text())
+                run = home / "run"
+                cli("prepare", image, "--job-dir", run, "--image-backend", "builtin-imagegen")
+                cli("run", "hints", run)
+                page = run / "pages/page_001"
+                cli("page", "hints", page)
+                self.assertEqual("builtin-ink", json.loads((page / "text_hints.json").read_text())["backend"])
+                self.assertFalse((work / "attempt").exists())
 
 
 if __name__ == "__main__":

@@ -2,74 +2,120 @@
 
 ## One-Sentence Installation
 
-We recommend sending the following sentence directly to your agent and letting it install the skill:
+The easiest way to install is to send this straight to your agent and let it handle everything:
 
 ```text
 Install the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill
 ```
 
-After installation, the AI checks and handles normal conversion requirements, image API fallback, and OCR Token configuration as part of the workflow. You only need to provide third-party API details or an OCR Token when asked.
+The AI automatically checks and installs the required `editppt` CLI. You only need to configure an API locally if you plan to use a third-party image service.
 
 ## Manual Installation
 
-Download `image-to-editable-ppt-skill-v*.zip` from [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases). Extract it, place the included `image-to-editable-ppt` folder in your agent's skills directory (`~/.codex/skills/image-to-editable-ppt` for Codex), and restart the agent.
+Download `image-to-editable-ppt-skill-v*.zip` from [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases), unzip it, drop the `image-to-editable-ppt` folder into your agent's skills directory (`~/.codex/skills/image-to-editable-ppt` for Codex), and restart the agent.
 
-If you are developing this repository locally, you can symlink the skill directory into your skills directory so changes are available immediately:
+If you're developing or testing this repo locally, symlink the skill folder so edits take effect immediately:
 
 ```bash
 mkdir -p ~/.codex/skills
 ln -s /path/to/image-to-editable-ppt-skill/skills/image-to-editable-ppt ~/.codex/skills/image-to-editable-ppt
 ```
 
+You normally don't need to install `editppt` yourself—the AI handles it automatically before running the skill. If you'd rather install or refresh the CLI manually from the extracted skill folder (`<skill-root>` is the `image-to-editable-ppt` directory containing `SKILL.md`):
+
+```bash
+pipx install --force --editable <skill-root>/cli
+editppt setup
+editppt doctor
+```
+
+If `pipx` isn't installed, use `uv tool install --force --editable <skill-root>/cli` or `python3 -m pip install --user -e <skill-root>/cli`.
+
 ## Updating the Skill
 
-We recommend sending the following sentence directly to your agent:
+Send this directly to your agent:
 
 ```text
 Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill
 ```
 
-To update manually, download the latest zip from [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases), extract it, and replace the existing `image-to-editable-ppt` directory. Restart the agent when the update is complete.
+To update manually, grab the latest zip from [GitHub Releases](https://github.com/ningzimu/image-to-editable-ppt-skill/releases), replace the existing `image-to-editable-ppt` folder, refresh the CLI, and restart the agent:
 
-Updates are safe: image API credentials and the OCR Token are stored outside the skill installation directory in `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows), so updates and reinstalls will not remove them. See the [Releases page](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) or the repository's `CHANGELOG.md` for changes in each version.
+```bash
+pipx install --force --editable <skill-root>/cli
+editppt doctor
+```
+
+Updates won't wipe your settings: image API credentials live outside the skill directory in `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows). Check the [Releases page](https://github.com/ningzimu/image-to-editable-ppt-skill/releases) or `CHANGELOG.md` in the repository root for release notes.
 
 ## Recommended Permissions
 
-**We recommend running this skill in Codex with Full Access enabled.**
+**In Codex, we strongly recommend running this skill with Full Access enabled.**
 
-The skill can run for a long time and automatically performs OCR, image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode can repeatedly interrupt execution and may block some steps, especially in subagent environments. Auto Approval mode is also known to stop requests during OCR, image generation or editing, or third-party API calls and require manual approval. If you are away from your computer, the conversion will stop.
-
-![Codex Full Access setting](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/codex-full-access-permission.png)
+Conversions run for a long time and perform image generation/editing, file reads and writes, subagent dispatch, and status polling automatically. "Ask for Approval" interrupts execution constantly and can stall subagent steps; even "Approve for me" can pause on image calls or third-party API requests and sit idle whenever you're away from your desk.
 
 ## Runtime Requirements
 
-- Single-page or single-image input does not require a page worker. The main agent runs the same page reconstruction workflow locally.
-- Multi-page input requires an agent capable of dispatching page workers/subagents. If the current environment cannot create page workers, run the task in an environment that supports them.
-- The AI automatically installs the `editppt` command-line tool required by this skill during execution. You do not need to run any installation commands yourself.
-- Because results depend on the model's underlying reasoning and its ability to follow the skill, performance is not guaranteed with models below gpt-5.5.
+- **Host agent basics**: Must support loading skills, reading/writing local files, and running CLI commands.
+- **Single-page vs. multi-page execution**:
+  - Single-page or single-image input is handled locally by the main agent via `editppt run dispatch --local` using the same page workflow—no worker spawn required.
+  - Multi-page input is dispatched in parallel to real page workers/subagents up to `max_concurrent_pages` (default 6). If your environment cannot spawn page workers, multi-page tasks cannot execute and need an environment that supports worker dispatch.
+- **CLI runtime**: `editppt` is checked and installed automatically by the agent during execution (or manually with the commands above).
+- **Model floor**: Because accuracy depends on visual comprehension and instruction following, output quality is **not guaranteed on models below gpt-5.5**.
+- **Network usage**: Model inference and image generation/editing may still use the network; this skill is not fully offline.
 
-## OCR Token (Recommended)
+## Local Text Measurement
 
-This skill uses a third-party OCR service (Baidu PaddleOCR-VL) to correct text size and position, substantially improving text reconstruction quality. See [Design Principles](/en/design.md) for how it works.
+`editppt prepare` generates per-page `text_hints.json` (line boxes, glyph heights, and estimated font sizes) and `text_hints.png` (labeled overlay) locally by default—with **no OCR key and no external OCR service**.
 
-**You only need to do one thing—obtain a Token**: request an Access Token from Baidu AI Studio at <https://aistudio.baidu.com/account/accessToken>. The current free allowance is more than sufficient for personal use, with no additional charge.
-
-If no Token has been configured on first use, the AI will ask for it once. Send it the Token, and the AI will store it in the masked user-level configuration at `~/.editppt/config.yaml`. The setting persists, so you will not be asked again.
-
-The skill also works without a Token by falling back to its built-in offline detector. This detector performs geometric measurement only and does not recognize text content, so text reconstruction quality will be lower.
+- Built-in measurement only estimates **where** text sits and **how big** it is; it does **not** recognize characters. The model reads the actual text directly from the source image.
+- `editppt doctor` checks local dependencies and confirms the built-in text measurement environment is ready.
+- Dense small print, rotated text, and low-contrast labels can still be missed or merged—always double-check decimals, units, and chart numbers against the original.
 
 ## Image Backend and Third-Party API Configuration
 
-Image generation and editing prefer the current agent's built-in `image_gen.imagegen` tool. Only when a defined fallback condition is met does the workflow invoke the `editppt image` CLI, which prefers local Codex OAuth (`~/.codex/auth.json`) and, if that is unavailable, reads OpenAI-compatible API configuration from `~/.editppt/config.yaml` or environment variables.
+Image generation and editing follow a clear fallback chain:
 
-The CLI requests `gpt-image-2.5-sunburst` by default; select Flare with `--model gpt-image-2.5-flare`. Quality remains `auto`; both 2.5 models accept `--quality xhigh` or `--quality max`. Existing model configuration overrides the default. The built-in tool has no model selector; the requested OAuth model name does not confirm the actual server-side model.
+**Host built-in image tool (such as Codex `image_gen.imagegen`) → `editppt image` CLI fallback (local Codex OAuth `~/.codex/auth.json` first, then an OpenAI-compatible API)**
 
-You normally do not need to configure anything yourself. Ask the AI to configure an API fallback only when:
+- **When CLI fallback kicks in**: The agent calls its built-in tool directly and only switches to `editppt image` when the built-in tool is unavailable, errors out, cannot read an edit input, or returns no valid local image. Missing optional parameters never trigger a fallback.
+- **CLI fallback defaults**: `editppt image` requests `gpt-image-2.5-sunburst` by default and accepts `--model gpt-image-2.5-flare`. Quality stays `auto` by default, and both 2.5 models accept `--quality xhigh` or `--quality max`. Any model already saved in your config overrides the default. The built-in tool doesn't expose a model selector, and an OAuth request's model name doesn't confirm which model the server actually ran.
+- **What `editppt doctor` checks**: It inspects local Python dependencies, the config directory, and CLI fallback readiness (`editppt doctor --check-api` verifies that Codex OAuth or OpenAI-compatible API credentials exist). It **cannot detect whether the host agent exposes a built-in image tool** and never sends a network probe.
 
-- You explicitly want to use a third-party API or an OpenAI-compatible proxy.
-- You are using a non-Codex environment such as Claude Code, OpenClaw, or Hermes Agent without usable Codex OAuth authentication.
+### When You Need an API Fallback
+
+Most Codex users never need to configure this. Configure an OpenAI-compatible API fallback locally only when:
+
+- you explicitly want a third-party image API or OpenAI-compatible proxy;
+- you're running in a non-Codex agent (such as Claude Code, OpenClaw, or Hermes Agent) without usable Codex OAuth; or
 - `editppt image` reports that neither Codex OAuth nor `OPENAI_API_KEY` is available.
 
-When a third-party API fallback is needed, provide the AI with the service name, base URL, model name, and API key. The AI will check the environment and save the configuration to the user-level `~/.editppt/config.yaml`, masking sensitive values in its output. Do not place an API key in the project directory, run directory, or skill directory.
+### Saving Credentials Safely
 
-The Codex OAuth path depends on local Codex authentication and your subscription's image allowance. API fallback depends on the image generation and editing capabilities of the chosen OpenAI-compatible service.
+**Configure API keys locally yourself: never paste real API keys into AI chat, prompts, or shell command history (avoid passing real keys directly in CLI arguments), and never store them inside your project, job, or skill directory.**
+
+Use any of these local methods:
+
+1. **Edit the user-level config file directly (recommended)**: Run `editppt setup` first to initialize `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows) with restricted user-only permissions (if you create the file manually on macOS/Linux, run `chmod 600 ~/.editppt/config.yaml`), then add your settings in a local editor (`OPENAI_BASE_URL` and `IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL` are optional):
+
+   ```yaml
+   OPENAI_API_KEY: "<your-api-key>"
+   OPENAI_BASE_URL: "https://example.com/v1"
+   IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL: "<image-model>"
+   ```
+
+   You can also update the non-secret fields locally via CLI (your existing `OPENAI_API_KEY` is preserved):
+
+   ```bash
+   editppt config --base-url "https://example.com/v1" --model "<image-model>"
+   ```
+
+2. **Inject via local environment variables**: Set `OPENAI_API_KEY` (and optionally `OPENAI_BASE_URL` and `IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL`) in your local runtime environment, shell profile, or secret manager rather than typing a real key into interactive command history. Environment variables override `~/.editppt/config.yaml` at runtime.
+3. **Import from an existing local config**: If you already configured `~/.codex-ppt-skill/.env` on this machine, run `editppt config --import-codex-ppt` locally to import compatible API values without pasting any key.
+
+Handy secret-free maintenance and check commands:
+
+- `editppt config --clear-base-url`: removes a previously saved custom `OPENAI_BASE_URL`;
+- `editppt doctor --check-api`: confirms your CLI fallback credentials are picked up cleanly (secrets are masked in output, with no network probe).
+
+Credentials live outside the skill directory in `~/.editppt/config.yaml` with restricted permissions; even if the YAML file has a syntax error, only the file path is reported without echoing credential lines. The Codex OAuth path relies on local `~/.codex/auth.json` and your subscription's image allowance; the API fallback path relies on the image generation and editing capabilities of your chosen OpenAI-compatible provider.

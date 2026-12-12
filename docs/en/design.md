@@ -1,42 +1,48 @@
 # Design Principles
 
-Image to Editable PPT Skill solves one problem: turning slides that are visible but not editable back into PowerPoint presentations whose individual objects can be edited.
+Image to Editable PPT Skill solves one specific problem: turning slides you can see—but can't edit—back into PowerPoint decks (`.pptx`) where individual objects can actually be modified.
 
-For a complete account of the skill's design and optimization, read [What 2,000 GitHub Stars Taught Me: Great AI Skills Are Tuned, Not Written](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q).
+For the full story behind designing and tuning this skill, read the Chinese essay [What 2,000 GitHub Stars Taught Me: Great AI Skills Are Tuned, Not Written](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q).
 
 ## Object-Level Reconstruction, Not a Full-Slide Image
 
-The contents of a slide image do not all have the same editing value. This skill separates each page into three object types:
+Not every element on a slide has the same editing value. This skill moves through three strict steps—**background cleanup → foreground asset separation → native element reconstruction**—deciding object boundaries first before converting anything to native PowerPoint elements:
 
-- **Readable text** → restored as native text boxes whenever possible, so you can directly change the text, font size, and color.
-- **Simple geometry** (rectangles, circles, lines, arrows, and similar elements) → recreated as PowerPoint shapes whenever possible, so you can move, resize, and restyle them.
-- **Complex visual elements** (photos, illustrations, icons, textures, and hand-drawn decoration) → preserved as separate image assets with source records. They can be moved and replaced as a whole, but their internal elements are not guaranteed to be editable.
+- **Readable text** → native text boxes or native table cells, so you can edit wording, font size, and color directly while keeping matching text levels at one consistent size.
+- **Simple geometry, curves, and regular tables** → native PowerPoint shapes, smooth native curve paths (with dash styles, endpoint arrows, and **Edit Points** for reshaping—not data-linked charts), and native tables (with editable cells, row/column proportions, and rectangular merges).
+- **Complex visual elements** (photos, illustrations, icons, badges, hand-drawn marks, and occluded complex backgrounds) → extracted through image editing onto sparse flat-background asset sheets, cropped by whole-object regions after background removal (preserving small disconnected strokes), and placed as standalone image assets with provenance records. You can move and resize them freely, though internal editability isn't guaranteed.
+- **Math formulas** → transcribed by the model into LaTeX and rendered via `editppt formula render-latex` into standalone formula images (SVG preferred, PNG fallback), preserving accurate math typography instead of cobbling formulas together out of loose text boxes.
 
-For structured regions such as tables, charts, and flowcharts, the skill prioritizes preserving editable semantics. When confidence is low, it keeps the region as an asset and explains the choice in the validation report.
+Setting background and foreground boundaries before native reconstruction keeps decorative text inside logos or UI screenshots from turning into stray text boxes, and blocks shortcuts like slapping text boxes over a full-page screenshot or pasting a table as a flat image. Only genuinely non-reconstructible base regions—such as maps, heatmaps, or complex UI base imagery—stay as standalone image assets with explicit provenance.
 
 ## Measurement-Driven Text Restoration
 
-Text size and position are not estimated by eye. At the start of a conversion, the entire input is submitted to OCR (PaddleOCR-VL) as a batch task. OCR generates text annotations for every page: precise bounding boxes, font sizes measured from the source image's ink, same-level font-size groups, and recognized text. The AI reconstructs text from these measurements and automatically keeps same-level text at consistent sizes.
+Eyeballing font sizes alone often leaves text too small, headings inconsistent, or boxes overflowing—while wiring in an external OCR API brings extra API keys, network coupling, and character misreads.
 
-Without an OCR Token, the skill falls back to its built-in offline detector. This detector performs geometric measurement only: it knows where text is and how large it is, but it does not recognize the content. Text reconstruction quality will therefore be lower. This is why we recommend spending a minute to obtain a free Token. See [Installation and Configuration](/en/installation.md).
+Instead, `editppt prepare` runs local geometric text measurement on every slide, writing `text_hints.json` and `text_hints.png`:
+
+- **Geometry and reading stay separate**: The built-in detector estimates only line boxes, glyph heights, and font-size groups locally with no OCR key and no text recognition; the model reads the actual text straight from `source.png`.
+- **Advisory guide, not blind truth**: The model pairs measured geometry with its own reading of the slide, aligns same-level text via size groups, and double-checks dense small print, rotated text, low-contrast labels, decimals, units, and chart numbers.
+- **Clear network boundary**: Local text measurement doesn't make the whole skill offline—model inference and image generation/editing may still use the network.
 
 ## Rebuild → Self-Check → Page-Level Revision
 
-Visual similarity does not guarantee editability, and a single generation attempt is unlikely to be sufficient. The reconstructor for each page—either the main agent in local mode or a page worker—runs a loop: rebuild the page, compare it with the source, and make page-level corrections for missing text, misalignment, or missing assets. It may take multiple iterations before the result is close enough to the original.
+Looking similar doesn't prove a slide is editable, and a first pass rarely gets both layout and structure right. Each page reconstructor (the main agent in single-page local mode, or a page worker in multi-page mode) builds `page.pptx`, `preview.png`, and `split_assets_contact.png` deterministically from `manifest.json`, inspects them against `source.png`, runs `editppt page validate`, and fixes only what failed while reusing verified assets. Once checks pass, work stops—harmless minor edges don't trigger endless regeneration.
 
-This loop is the main reason the skill consumes substantial tokens: a page worker may try many iterations on one page. Converting an image-based deck into an editable presentation may cost two to three times as much as generating an image-based deck. We believe the cost is justified because delivering a pixel-perfect copy that cannot be edited defeats the purpose. For the same reason, **do not use this skill unless you have a strong need for editability**.
+That closed loop is why this skill takes more time and tokens than a one-shot converter. When you genuinely need object-level editing, that trade-off pays off because an uneditable pixel clone misses the point.
 
 ## Parallel Multi-Page Processing with Inspectable State
 
-For multi-page input, the main agent dispatches pages to page workers for parallel reconstruction according to the available concurrency slots. Each page has its own working directory and manifest. Dispatch state, page results, and acceptance state are all recorded through the `editppt` CLI. Finally, `editppt run finalize` assembles the pages in order and runs deck-level validation. See [Standard Workflow](/en/workflow.md) for details.
-
-Do not judge conversion quality from preview images alone. Review the PPTX structure, text coverage, asset provenance, and preview/diff together.
+- **Local claim for one slide, real workers for many**: A single slide is handled locally by the main agent via `editppt run dispatch --local` under the same rules; multi-page decks are dispatched in parallel to independent page workers up to `max_concurrent_pages` (default 6), each touching only its own `pages/page_NNN/` directory.
+- **Inspectable, resumable progress**: Dispatch, validation recording, resets, and final assembly all run through `editppt` commands, recording state and asset hashes in `page_jobs.json` and `run_state.json` so interrupted jobs pick up cleanly where they stopped.
+- **`manifest.json` as the assembly source**: `editppt run finalize` rebuilds the final `.pptx` in page order from recorded `manifest.json` files, copies `.pptx` speaker notes verbatim, and runs deck-wide structural checks.
+- **Evaluate more than previews**: Don't judge quality from preview thumbnails alone—check PPTX object structure, editable text coverage, asset provenance, and `preview.png` / `split_assets_contact.png` comparisons together. See [Standard Workflow](/en/workflow.md) for the full details.
 
 ## Two Skills, Two Responsibilities
 
-This skill performs reconstruction, not creation. Generating a new presentation from an article, report, or outline is the responsibility of [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill). The two skills serve different purposes:
+This skill handles reconstruction, not creation. Authoring a fresh presentation from an article, report, outline, or idea belongs to its sister project [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill):
 
-- **codex-ppt**: content → image-based PowerPoint. It provides consistent visuals and a controlled workflow for most presentations and reports.
-- **image-to-editable-ppt**: image-based slides → editable PowerPoint. Use it only when object-level editability is genuinely required.
+- **codex-ppt**: content → image-based PowerPoint. Visually unified and predictable for most talks and reports.
+- **image-to-editable-ppt**: existing visual slides → object-level editable PowerPoint. Bring it out only when individual objects genuinely need editing.
 
-For a detailed comparison of the two skills, see [skill_duo_intro.pdf](https://github.com/ningzimu/image-to-editable-ppt-skill/blob/main/assets/skill_duo_intro.pdf). The presentation itself was generated with codex-ppt skill.
+For a side-by-side comparison of both skills, browse [skill_duo_intro.pdf](https://github.com/ningzimu/image-to-editable-ppt-skill/blob/main/assets/skill_duo_intro.pdf)—a deck generated with `codex-ppt` itself.

@@ -111,7 +111,7 @@ def fit_image(image, size):
     return image.resize(size)
 
 
-def write_pair(source_path, preview_path, out_path):
+def write_pair(source_path, preview_path, out_path, assets=()):
     from PIL import Image, ImageDraw
 
     source = Image.open(source_path).convert("RGB")
@@ -121,12 +121,38 @@ def write_pair(source_path, preview_path, out_path):
     label_h = 32
     gap = 18
     width, height = rebuilt.size
-    canvas = Image.new("RGB", (width * 2 + gap, height + label_h), "#f5f7fb")
+    sheet_w = width * 2 + gap
+    cols = max(1, sheet_w // 184)
+    rows = (len(assets) + cols - 1) // cols
+    if rows:
+        # Balance the last row and leave more room for long, thin strokes.
+        cols = (len(assets) + rows - 1) // rows
+    cell_w, cell_h = sheet_w // cols, 152
+    canvas = Image.new("RGB", (sheet_w, height + label_h + rows * cell_h), "#f5f7fb")
     canvas.paste(source, (0, label_h))
     canvas.paste(rebuilt, (width + gap, label_h))
     draw = ImageDraw.Draw(canvas)
     draw.text((10, 9), "origin", fill="black")
     draw.text((width + gap + 10, 9), "preview", fill="black")
+    # A contrasting matte reveals white remnants and gaps that disappear
+    # when adjacent fragments are composited on the original background.
+    for index, path in enumerate(assets):
+        row, col = divmod(index, cols)
+        x = col * cell_w
+        y = label_h + height + row * cell_h
+        tile = Image.new("RGB", (cell_w, cell_h), "#f5f7fb")
+        label = ImageDraw.Draw(tile)
+        label.rectangle((4, 8, cell_w - 5, 127), fill="#7d8b9c")
+        try:
+            with Image.open(path) as asset:
+                thumb = asset.convert("RGBA")
+            thumb.thumbnail((cell_w - 16, 112), Image.Resampling.LANCZOS)
+            tile.paste(thumb, ((cell_w - thumb.width) // 2, 68 - thumb.height // 2), thumb)
+        except OSError as exc:
+            print(f"Warning: cannot preview separated asset {path}: {exc}", file=sys.stderr)
+            label.text((8, 60), "Preview unavailable", fill="#721c24")
+        label.text((6, 132), f"{index + 1}  {path.name}", fill="#19324b")
+        canvas.paste(tile, (x, y))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path)
     print(f"Wrote {out_path}")

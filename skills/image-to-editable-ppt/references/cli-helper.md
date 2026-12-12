@@ -6,7 +6,7 @@ Usage principles:
 
 - If a deterministic action can be completed with `editppt`, call the CLI directly instead of rewriting it as a temporary Python script.
 - When full CLI parameters are needed, read `editppt <command> --help` or `editppt image <command> --help` first.
-- In network-restricted agents, `editppt prepare`/`editppt run hints` with a PaddleOCR token and CLI fallback `editppt image generate/edit` calls need network approval. The approval and user-interaction policy lives in `SKILL.md` Entry Contract and Phase 1.
+- In network-restricted agents, CLI fallback `editppt image generate/edit` calls need network approval. The approval and user-interaction policy lives in `SKILL.md` Entry Contract and Phase 1.
 
 ## Command Tree
 
@@ -28,7 +28,7 @@ editppt                         - top-level CLI for setup, run orchestration, im
 |-- page                        - page-local helpers
 |   |-- hints                   - detect and measure text lines for one page directory
 |   |-- build                   - build page.pptx and preview.png from manifest.json
-|   |-- contact-sheet           - create the origin-versus-preview comparison image
+|   |-- contact-sheet           - compare the source and preview and inspect separated assets
 |   `-- validate                - validate page.pptx against manifest.json as run record will
 |-- image                       - generate, edit, import, and process bitmap assets
 |   |-- generate                - create a new image from a text prompt
@@ -97,13 +97,7 @@ editppt config --api-key "<key>" --base-url "<openai-compatible-base-url>" --mod
 
 Write `editppt config` only when API fallback is needed or when the user explicitly provides a third-party image API. Do not write API keys into the project directory, run directory, prompts, or manifests.
 
-Optional but recommended on first use: configure a PaddleOCR-VL token. The offline detector only measures text geometry (where and how large); with a token the hints also carry recognized text content and cleaner block boundaries. Store it next to the other credentials:
-
-```bash
-editppt config --paddle-ocr-token "<token>"
-```
-
-`editppt doctor` reports the current text-hints backend; without a token everything still works through the built-in offline detector. When and how to ask the user about the token — including the application URL and the regenerate step — is defined in `SKILL.md` Phase 1.
+`editppt doctor` reports the local text measurement backend.
 
 ## Run Commands
 
@@ -114,8 +108,6 @@ editppt prepare input.png --image-backend builtin-imagegen
 ```
 
 Purpose: normalize a single image, multiple images, a PDF, or an image-based PPTX into a run directory and generate `deck_manifest.json`, `page_jobs.json`, `notes_manifest.json`, plus per-page `pages/page_NNN/source.png`, `page_request.json`, and text hints. `--image-backend` records the requested run/page contract; selection policy lives in `SKILL.md` subsection "Image Backend Selection".
-
-When a PaddleOCR token is configured, `prepare` may submit the input pages to PaddleOCR for content-aware text hints. In a sandboxed or approval-gated environment, request network approval up front for this command instead of accepting a DNS/sandbox failure followed by lower-quality `builtin-ink` fallback; see `SKILL.md` Phase 1 for the approval-rejection policy.
 
 ```bash
 editppt run next <run> --json
@@ -173,7 +165,7 @@ Purpose: build `page.pptx` and render `preview.png` from `manifest.json` with th
 editppt page contact-sheet pages/page_001
 ```
 
-Purpose: create `split_assets_contact.png`, the origin-versus-preview comparison image, from `source.png` and `preview.png` in the page directory.
+Purpose: create `split_assets_contact.png` from `source.png` and `preview.png`. If the page manifest lists placed, separated assets, show each file once below the comparison. Use `--manifest` for a custom manifest filename.
 
 ```bash
 editppt page validate pages/page_001 --report pages/page_001/validation.json
@@ -187,15 +179,13 @@ Purpose: validate `page.pptx` against `manifest.json` with the same manifest-con
 editppt run hints <run>
 ```
 
-Purpose: regenerate `text_hints.json`/`text_hints.png` for every page of a prepared run — for example right after configuring a PaddleOCR token, so the current run gets content-aware hints without re-running prepare.
-
-When used with a configured PaddleOCR token, this command calls the external OCR service. If the runtime requires approval for network access, request it with the task-local conversion-data justification from `SKILL.md`; see `SKILL.md` Phase 1 for the approval-rejection policy.
+Purpose: regenerate `text_hints.json`/`text_hints.png` for every page of a prepared run locally.
 
 ```bash
 editppt page hints pages/page_001
 ```
 
-Purpose: detect the text lines on one page's `source.png` and write `text_hints.json` (each line's source-pixel `box_px`, measured glyph height, and derived font sizes) plus `text_hints.png`, the source image with every detected line framed and labeled. `editppt prepare` already runs this for every page (PDF inputs are OCR'd in one batch job when a PaddleOCR token is available via the `PADDLE_OCR_TOKEN` environment variable or `~/.editppt/config.yaml`; otherwise the built-in offline detector runs). Use this command only to regenerate hints for a page. How to consume the hints is defined in `page-decision-tree.md` section 3.1.
+Purpose: detect the text lines on one page's `source.png` and write `text_hints.json` (each line's source-pixel `box_px`, measured glyph height, and derived font sizes) plus `text_hints.png`, the source image with every detected line framed and labeled. `editppt prepare` already runs this for every page locally. Use this command only to regenerate hints for a page. How to consume the hints is defined in `page-decision-tree.md` section 3.1.
 
 ## Image Backend Commands
 

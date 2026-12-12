@@ -12,8 +12,7 @@ DEFAULT_CONFIG_HOME = "~/.editppt"
 DEFAULT_CODEX_AUTH_FILE = "~/.codex/auth.json"
 CODEX_PPT_RUNTIME_HOME = "~/.codex-ppt-skill"
 DEFAULT_IMAGE_MODEL = "gpt-image-2.5-sunburst"
-ENV_FIELDS = ("OPENAI_API_KEY", "OPENAI_BASE_URL", "IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL", "PADDLE_OCR_TOKEN")
-PADDLE_TOKEN_APPLY_URL = "https://aistudio.baidu.com/account/accessToken"
+ENV_FIELDS = ("OPENAI_API_KEY", "OPENAI_BASE_URL", "IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL")
 CODEX_PPT_ENV_MAP = {
     "OPENAI_API_KEY": "OPENAI_API_KEY",
     "OPENAI_BASE_URL": "OPENAI_BASE_URL",
@@ -57,8 +56,12 @@ def read_config_file(path):
         raise SystemExit(
             f"PyYAML is required to read editppt config. Reinstall with {cli_reinstall_hint()}."
         ) from exc
-    with path.open("r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle) or {}
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or {}
+    except yaml.YAMLError:
+        # Parser diagnostics can include entire lines of credentials.
+        raise SystemExit(f"Invalid config file: {path}") from None
     if not isinstance(data, dict):
         raise SystemExit(f"Invalid config file: {path}")
     return data
@@ -73,7 +76,8 @@ def write_config_file(path, values):
         raise SystemExit(
             f"PyYAML is required to write editppt config. Reinstall with {cli_reinstall_hint()}."
         ) from exc
-    data = {key: values[key] for key in ENV_FIELDS if values.get(key)}
+    # Preserve unrelated settings on disk. Only ENV_FIELDS are managed or displayed.
+    data = {key: value for key, value in values.items() if key not in ENV_FIELDS or value}
     try:
         fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -138,8 +142,6 @@ def config(args):
         values.pop("OPENAI_BASE_URL", None)
     if args.model is not None:
         values["IMAGE_TO_EDITABLE_PPT_IMAGE_MODEL"] = args.model.strip()
-    if getattr(args, "paddle_ocr_token", None):
-        values["PADDLE_OCR_TOKEN"] = args.paddle_ocr_token.strip()
     changed = sorted(key for key in ENV_FIELDS if before.get(key) != values.get(key))
     if changed or not config_path(home).exists():
         write_config_file(config_path(home), values)
@@ -155,7 +157,7 @@ def config(args):
         print("changed=<none>")
     for key in ENV_FIELDS:
         value = values.get(key, "")
-        if key in ("OPENAI_API_KEY", "PADDLE_OCR_TOKEN"):
+        if key == "OPENAI_API_KEY":
             value = mask_secret(value)
         print(f"{key}={value or '<unset>'}")
     return 0
@@ -178,7 +180,7 @@ def collect_status(check_api=False):
 
     dependencies = {
         module: current_python_has_module(module)
-        for module in ("fitz", "PIL", "openai", "yaml", "numpy", "requests")
+        for module in ("fitz", "PIL", "openai", "yaml", "numpy")
     }
     api_key = values.get("OPENAI_API_KEY", "")
     api_ready = bool(api_key)
@@ -218,25 +220,12 @@ def collect_status(check_api=False):
             "ready": cli_fallback_ready,
             "selection": "codex-oauth" if codex_ready else ("openai-compatible-api" if api_ready else "missing"),
         },
-        "text_hints": {
-            "selection": "paddleocr-vl" if values.get("PADDLE_OCR_TOKEN") else "builtin-ink",
-            "paddle_token": "set" if values.get("PADDLE_OCR_TOKEN") else "unset",
-            "apply_url": PADDLE_TOKEN_APPLY_URL,
-            "configure_command": "editppt config --paddle-ocr-token <token>",
-        },
+        "text_hints": {"selection": "builtin-ink", "local": True},
         "network_approval": {
-            "commands": [
-                "editppt prepare / editppt run hints when PADDLE_OCR_TOKEN is set",
-                "editppt image generate/edit",
-            ],
+            "commands": ["editppt image generate/edit"],
             "justification": (
-                "User-requested image-to-editable-ppt conversion; uploads are limited to "
-                "task-local page images, prompts, masks, and references required by OCR/image backends."
-            ),
-            "paddle_rejection_guidance": (
-                "If PaddleOCR approval is rejected, ask the user to authorize OCR explicitly; "
-                "explain that OCR corrects text boxes, font sizes, and size groups so reconstructed "
-                "PPT text sizing stays stable."
+                "User-requested image-to-editable-ppt conversion. Uploads are limited to "
+                "task-local page images, prompts, masks, and references required by image backends."
             ),
         },
         "next": "no action needed" if ok else (
@@ -266,28 +255,11 @@ def doctor(args):
     print(f"Codex OAuth={'ready' if codex['ready'] else 'missing'} ({codex['auth_file']})")
     print(f"built-in image backend=not checked ({builtin['tool_name']} is an Agent tool unavailable to CLI doctor)")
     print(f"CLI fallback image backend={image_backend['selection']}")
-    hints = status["text_hints"]
-    print(f"text hints={hints['selection']} (PADDLE_OCR_TOKEN {hints['paddle_token']})")
+    print("text hints=builtin-ink (local geometry, no credentials required)")
     print(
-        "network approval: in restricted agents, request approval up front for OCR/image backend "
-        "commands; conversion uploads are limited to task-local page images, prompts, masks, "
-        "and references."
+        "network approval: in restricted agents, request approval for image backend commands. "
+        "Conversion uploads are limited to task-local page images, prompts, masks, and references."
     )
-    print(
-        "paddle approval rejection: ask the user to authorize OCR and explain that it corrects "
-        "text boxes, font sizes, and size groups so reconstructed PPT text sizing stays stable."
-    )
-    if hints["paddle_token"] == "unset":
-        print(
-            "text hints: ASK THE USER once — a free PaddleOCR token makes text hints content-aware "
-            "(recognized text + cleaner blocks, noticeably better text fidelity). The free personal "
-            "quota is currently more than enough for this skill, so applying is risk-free with no "
-            "extra cost. They can apply at "
-            "{url} and you run `{cmd}`; or they can choose to continue with the offline detector. "
-            "Wait for their choice before reconstructing pages, then do not ask again.".format(
-                url=hints["apply_url"], cmd=hints["configure_command"]
-            )
-        )
     for module, module_ok in status["dependencies"].items():
         print(f"python import {module}: {'ok' if module_ok else 'missing'}")
     if not all(status["dependencies"].values()):
@@ -321,10 +293,11 @@ def main():
     cfg.add_argument("--base-url", help="OpenAI-compatible base URL, for example https://api.openai.com/v1.")
     cfg.add_argument("--clear-base-url", action="store_true", help="Remove OPENAI_BASE_URL from the config file.")
     cfg.add_argument("--model", help="Default image model for API fallback.")
-    cfg.add_argument("--paddle-ocr-token", help=f"PaddleOCR-VL token for content-aware text hints. Apply at {PADDLE_TOKEN_APPLY_URL}.")
     cfg.add_argument("--import-codex-ppt", action="store_true", help="Import compatible values from ~/.codex-ppt-skill/.env when present.")
     cfg.set_defaults(func=config)
-    args = parser.parse_args()
+    args, extra = parser.parse_known_args()
+    if extra:
+        parser.error("unrecognized arguments. See --help for supported options.")
     raise SystemExit(args.func(args))
 
 

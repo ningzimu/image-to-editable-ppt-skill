@@ -9,13 +9,13 @@ in the source, and copies the measured `box_px` and font size into
 `"font_size_source": "measured"` so the deterministic builder trusts the size
 instead of applying its conservative shrink.
 
-Detection is classical and dependency-free: per-tile binarization, recursive
+Detection runs locally: per-tile binarization, recursive
 XY-cut layout segmentation, then per-leaf ink measurement (glyph height, line
 count). Solid regions (photos, color blocks) and line-like bands (dividers)
 are filtered out. Detection is advisory — missed or mis-grouped lines are
-filled by the author's own reading of the source image. Known limitation:
-small text sharing a row band with a much taller graphic can be swallowed by
-the band-relative column gap threshold and go unreported.
+filled by the author's own reading of the source image. Overlapping strips
+recover rows next to taller graphics. Rotated or textured text can still be
+missed.
 """
 
 from __future__ import annotations
@@ -222,7 +222,7 @@ def draw_overlay(source: Image.Image, lines: list[dict], out_path: Path) -> None
     for line in lines:
         x, y, w, h = line["box_px"]
         draw.rectangle([x, y, x + w, y + h], outline="#e02020", width=2)
-        label_pt = line.get("font_pt") or line["font_pt_if_cjk"]
+        label_pt = line["font_pt_if_cjk"]
         label = f"{line['id']} {label_pt}pt"
         if line["line_count"] > 1:
             label += f" x{line['line_count']}"
@@ -232,6 +232,64 @@ def draw_overlay(source: Image.Image, lines: list[dict], out_path: Path) -> None
         draw.text((x + 2, ly), label, fill="#b00000", font=font)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     overlay.save(out_path)
+
+
+def local_rows(mask: np.ndarray, min_glyph: int) -> list:
+    """Find rows in overlapping strips before joining across column boundaries.
+
+    A tall illustration can fill every row of the full-page projection. Local
+    strips still see the white space above and below nearby small labels.
+    Match fragments by both edges so neighbouring lines do not chain together.
+    """
+    height, width = mask.shape
+    candidates = []
+    for stride in (max(32, width // 40), max(80, width // 12)):
+        for left in range(0, width, stride):
+            window = mask[:, left:left + 2 * stride]
+            for top, bottom in split_runs(window.sum(axis=1) >= 2, 3):
+                h = bottom - top
+                if not min_glyph <= h <= min(height // 3, 2 * stride):
+                    continue
+                band = window[top:bottom]
+                for a, b in split_runs(band.any(axis=0), max(6, round(h * .78))):
+                    block = band[:, a:b]
+                    if b - a < max(6, h * .6) or not .06 <= block.mean() <= .62:
+                        continue
+                    # Large solid fills and the sparse rims of pictures are
+                    # poor evidence for a line. Require repeated strokes.
+                    changes = np.count_nonzero(block[:, 1:] != block[:, :-1], axis=1)
+                    if np.median(changes) < max(2, (b - a) / h):
+                        continue
+                    candidates.append((left + a, top, left + b, bottom))
+    rows = []
+    for x, y, right, bottom in sorted(candidates):
+        h = bottom - y
+        for row in reversed(rows):
+            if row[2] + .8 * h < x:
+                continue
+            if max(abs(y - row[1]), abs(bottom - row[3])) <= max(3, .28 * h):
+                row[2] = max(row[2], right)
+                break
+        else:
+            rows.append([x, y, right, bottom])
+    return [(x, y, r - x, b - y) for x, y, r, b in rows if r - x >= 2.2 * (b - y)]
+
+
+def merge_lines(primary: list[dict], extra: list[dict]) -> list[dict]:
+    """Prefer complete single rows over duplicate fragments or merged paragraphs."""
+    kept = []
+    for line in sorted(primary + extra, key=lambda item: (item["line_count"], -item["box_px"][2])):
+        x, y, w, h = line["box_px"]
+        for other in kept:
+            ox, oy, ow, oh = other["box_px"]
+            dx = min(x + w, ox + ow) - max(x, ox)
+            dy = min(y + h, oy + oh) - max(y, oy)
+            if (dx >= .7 * min(w, ow) and dy >= .7 * min(h, oh)
+                    and (max(h, oh) <= 1.6 * min(h, oh) or line["line_count"] > 1)):
+                break
+        else:
+            kept.append(line)
+    return kept
 
 
 def page_text_hints(page_dir: Path, source_name: str = "source.png",
@@ -256,6 +314,15 @@ def page_text_hints(page_dir: Path, source_name: str = "source.png",
     boxes: list = []
     xy_cut(mask, 0, 0, min_gap_y, min_gap_x, boxes)
     lines = measure_leaves(gray, mask, boxes, min_glyph)
+    # Measure strip candidates on the original pixels, not on a scaled copy.
+    extra = measure_leaves(gray, mask, local_rows(mask, min_glyph), min_glyph)
+    # Large strokes can occupy most of a small tile and invert its
+    # polarity. Recover display text on a coarser grid only.
+    if height >= TILE * 4:
+        coarse = binarize_page(gray, TILE * 3)
+        titles = local_rows(coarse, max(min_glyph, TILE // 2))
+        extra.extend(measure_leaves(gray, coarse, titles, min_glyph))
+    lines = merge_lines(lines, extra)
     lines.sort(key=lambda line: (line["box_px"][1], line["box_px"][0]))
     for index, line in enumerate(lines, 1):
         line["id"] = f"L{index:02d}"

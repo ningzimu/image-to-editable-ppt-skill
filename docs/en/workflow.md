@@ -1,72 +1,83 @@
 # Standard Workflow
 
-This page describes the complete conversion process from input to final `.pptx`, so you can understand what the AI is doing and what each stage produces.
+This page walks through a conversion from start to finish: what the AI does at each stage, which objects become editable, where every file lands, and where the real boundaries sit.
 
-> Failed page validation leads to local repairs that reuse verified assets. Work stops when the current outputs pass checks; acceptable minor fringes do not trigger regeneration. Routine steps run autonomously; missing OCR tokens or blocked OCR still require user input. Complex pages can still consume substantial tokens.
+> When a slide fails validation, the workflow repairs only what broke while reusing verified assets, and stops as soon as checks pass rather than regenerating over harmless minor edges. Even so, complex slides can still consume substantial tokens.
 
 ## End-to-End Process
 
-1. **Create a task directory and normalize the input**: create an isolated task directory, normalize the input (images, PDF, or image-based PowerPoint) into `pages/page_NNN/source.png`, detect whether built-in `image_gen.imagegen` is available, and record the image backend selected for the run.
-2. **Create OCR text annotations (when a Token is configured)**: submit the entire input to OCR as a batch task. OCR produces page-level text annotations—bounding boxes, measured font sizes, font-size groups, and recognized text—which guide measurement-based text reconstruction.
-3. **Dispatch pages**: for a one-page input, the main agent claims the page with `editppt run dispatch --local` and reconstructs it locally. For multi-page input, pages are dispatched in batches of up to `max_concurrent_pages` to page workers for parallel reconstruction.
-4. **Reconstruct and self-check each page**: each reconstructor owns its page directory and performs reconstruction, source comparison, and page-local corrections, rechecking only affected objects and layout after changes and stopping once checks pass. It creates a manifest and rebuilds editable text, simple shapes, and image assets. When needed, it uses the image backend to separate foreground and background elements or extract assets.
-5. **Record state**: `editppt` commands record dispatch state, page results, and acceptance state, so progress can be inspected at any time.
-6. **Assemble and validate the final deck**: the main agent runs `editppt run finalize`, reads each accepted `manifest.json` in page order, rebuilds the final `.pptx`, copies speaker notes from `.pptx` inputs, and runs deck validation.
+1. **Create a job folder and normalize input (`editppt prepare`)**: Creates an isolated task folder, converts images, PDFs, or image-based `.pptx` decks into per-slide `pages/page_NNN/source.png`, extracts `.pptx` speaker notes into `notes_manifest.json`, checks whether built-in `image_gen.imagegen` is available to record the image backend setup, and generates local `text_hints.json` and `text_hints.png` for every slide.
+2. **Measure text geometry locally, read text from the image**: The built-in local detector estimates only text line boxes, glyph heights, and font-size groups—it doesn't recognize characters and needs no OCR key. Each page reconstructor reads the actual words straight from `source.png`, keeps matching text levels at the same font size, and double-checks dense small print, rotated text, low-contrast labels, decimals, units, and chart numbers.
+3. **Run one slide locally or dispatch multi-slide decks (`editppt run next` / `dispatch`)**:
+   - **Single-page input**: The main agent claims the page with `editppt run dispatch --local` and rebuilds it locally using the exact same prompt and validation flow.
+   - **Multi-page input**: The main agent dispatches slides in parallel batches (up to `max_concurrent_pages`, default 6) to real page workers/subagents. If the environment cannot spawn subagents, multi-page runs stop and report the blocker instead of quietly falling back to sequential main-agent reconstruction.
+4. **Rebuild and self-check each slide in three steps**: Each reconstructor works strictly inside its own `pages/page_NNN/` folder in order—**background cleanup → foreground asset separation → native element reconstruction**:
+   - Solid or regular backgrounds are built natively; image editing is reserved for occluded complex backgrounds that need text or icons removed and filled in cleanly.
+   - Foreground icons, illustrations, photos, and decorative marks are grouped onto sparse flat-background asset sheets, cropped by whole-object regions after background removal (keeping disconnected small strokes intact), and checked individually against `source.png`.
+   - After writing `manifest.json`, the reconstructor runs `editppt page build`, `editppt page contact-sheet`, and `editppt page validate` to produce `page.pptx`, `preview.png`, `split_assets_contact.png`, and `validation.json`, fixing only affected objects and stopping once checks pass.
+5. **Verify and record each slide (`editppt run record`)**: The main agent confirms that `page.pptx` matches `manifest.json`, all required files exist, and validation passed, then logs output and asset hashes in `page_jobs.json` (`pending` → `dispatched` → `recorded` → `accepted`/`complete`).
+6. **Assemble and validate the final deck (`editppt run finalize`)**: The main agent reads each recorded `manifest.json` in slide order to rebuild the final `.pptx` (`page.pptx` is only used for per-slide verification, not stitched directly), copies `.pptx` speaker notes verbatim, and runs deck-wide structure, text-coverage, asset-hash, and notes-hash checks.
 
-Asset sheets use a flat background color distinct from the subjects by default. After background removal, whole-object regions preserve disconnected details during cropping. Successful splitting still requires checking each asset against the source.
+### Editable Object Scope
 
-Rebuilds regular row-and-column tables as native PowerPoint tables with editable cells, row/column dimensions, rectangular merges, and basic styling.
+- **Native text boxes**: Titles, body copy, labels, legends, and axis labels come back as native PowerPoint text boxes with consistent same-level font sizes.
+- **Native shapes and curves**: Simple rectangles, rounded cards, dividers, connectors, arrows, and smooth native curve paths with dash styles and endpoint arrows. In PowerPoint, right-click a curve, choose **Edit Points**, and drag its white control handles to adjust curvature (curve paths edit geometry only and are not data-linked charts).
+- **Native tables**: Regular row-and-column tables become native PowerPoint tables with editable cells, row/column proportions, rectangular merges, and basic styling.
+- **Independent image assets**: Photos, illustrations, icons, badges, hand-drawn marks, and occluded complex backgrounds become standalone image assets with provenance records—easy to move and resize, without guaranteeing internal editability.
+- **Math formulas**: Transcribed by the model into LaTeX and rendered with `editppt formula render-latex` into standalone formula images (SVG preferred, PNG fallback when compatibility is unstable), rather than native editable PowerPoint equations.
 
 ## Input-to-Output Mapping
 
-The output is always a PowerPoint `.pptx`:
+Every input format produces an editable PowerPoint `.pptx`:
 
 | Input | Output |
 | --- | --- |
-| One image | One-slide `.pptx` |
-| Multiple images | Multi-slide `.pptx`, one slide per image in the order provided |
-| Multi-page PDF | Multi-slide `.pptx`, with PDF page N mapped to output slide N |
-| Image-based PowerPoint | A `.pptx` with the same slide count, with source slide N mapped to output slide N |
+| 1 image | 1-slide `.pptx` |
+| Multiple images | Multi-slide `.pptx`, one slide per image in the exact order provided |
+| Multi-page PDF | Multi-slide `.pptx`, mapping PDF page N to output slide N |
+| Image-based PPT / PPTX | `.pptx` with the same slide count and page order |
 
-Only `.pptx` inputs include speaker-note handling. The main agent copies notes unchanged to the corresponding output slides without translation, summarization, rewriting, or page-worker processing.
+Speaker notes are handled only for `.pptx` inputs. The main agent extracts them during `prepare` and copies them verbatim to matching slides during `finalize`—never translated, summarized, rewritten, or handed to page workers.
 
 ## Output Directory Structure
 
-Each conversion uses an isolated output directory that contains all intermediate files and final results:
+Every conversion stays neatly contained inside one isolated job folder:
 
 ```text
-output/image-to-editable-ppt/{job-id}/        # Conversion task directory
-├── input/                                    # Copy of the original input
-├── deck_manifest.json                        # Page list and output configuration for the deck
-├── page_jobs.json                            # Dispatch and completion state for each page
-├── run_state.json                            # Overall task state
-├── notes_manifest.json                       # Speaker-note extraction and mapping records
-├── final/                                    # Final output directory
+output/image-to-editable-ppt/{job-id}/        # Isolated conversion job folder
+├── input/                                    # Copies of original input files
+├── deck_manifest.json                        # Deck page list and output settings
+├── page_jobs.json                            # Per-page dispatch and completion state
+├── run_state.json                            # Overall run state
+├── notes_manifest.json                       # Extracted .pptx speaker notes and mapping
+├── final/                                    # Final deliverables
 │   ├── {origin}_edited.pptx                  # Final editable PPTX
-│   ├── validation.json                       # Final deck validation results
-│   └── run_summary.json                      # Conversion summary
-└── pages/                                    # Per-page reconstruction workspaces
-    ├── page_001/                             # Workspace for slide 1
+│   ├── validation.json                       # Deck-wide validation report
+│   └── run_summary.json                      # Run summary
+└── pages/                                    # Per-slide reconstruction workspaces
+    ├── page_001/                             # Slide 1 workspace
     │   ├── source.png                        # Normalized source image
-    │   ├── page_request.json                 # Page request and image backend
-    │   ├── worker-prompt.md                  # Prompt generated for the page reconstructor
-    │   ├── imagegen-jobs.json                # Image generation/edit calls and results for this page
-    │   ├── assets/                           # Separate image assets extracted from this page
-    │   ├── page.pptx                         # Single-slide PPTX for this page
-    │   ├── preview.png                       # Reconstruction preview
-    │   ├── split_assets_contact.png          # Contact sheet for inspecting separated assets
-    │   ├── manifest.json                     # Text, shape, and asset descriptions for this page
-    │   ├── validation.json                   # Page validation results
-    │   └── page_result.json                  # Page output index
-    └── page_002/                             # Workspace for subsequent slides
+    │   ├── text_hints.json                   # Locally measured text boxes, glyph heights, and size groups
+    │   ├── text_hints.png                    # Labeled text-measurement overlay
+    │   ├── page_request.json                 # Slide settings and image backend config
+    │   ├── worker-prompt.md                  # Generated prompt for the page reconstructor
+    │   ├── imagegen-jobs.json                # Image generation/edit calls and results for this slide
+    │   ├── assets/                           # Extracted standalone image assets
+    │   ├── page.pptx                         # Single-slide PPTX (verified during record)
+    │   ├── preview.png                       # Reconstructed slide preview
+    │   ├── split_assets_contact.png          # Source vs. preview, plus each distinct extracted asset used
+    │   ├── manifest.json                     # Slide text, shapes, and assets (source of truth for finalize)
+    │   ├── validation.json                   # Slide validation report
+    │   └── page_result.json                  # Slide artifact index
+    └── page_002/                             # Subsequent slide workspace
         └── ...
 ```
 
 ## Limitations
 
-- This skill reconstructs an input page as editable objects; it does not generate a new presentation from scratch. That is the responsibility of [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
-- Complex visual elements such as photos, illustrations, textures, and hand-drawn decoration can usually be moved only as separate image assets; their internal objects are not guaranteed to be editable.
-- Native tables do not yet support diagonal headers or images embedded in cells. Unclear text, rows, columns, or merges are checked against the source and OCR first; unresolved details are reported without guessing content or structure. Charts and flowcharts continue to use editable structural objects.
-- Some image elements and text positions may be slightly offset. A 100% match to the source page is not guaranteed.
-- If the defined image generation or editing path cannot produce a compliant asset, the page fails or remains blocked. The skill does not downgrade the missing asset to a warning, nor does it record, finalize, or deliver an incomplete substitute.
-- Visual similarity does not guarantee editability. Final evaluation should consider the PPTX structure, text coverage, asset provenance, and preview/diff together.
+- **Reconstruction only**: This skill rebuilds existing visual slides into editable objects; to author a new deck from scratch, use [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
+- **Not fully offline**: Local text measurement needs no external OCR service, but model inference and image generation/editing may still use the network.
+- **No 100% lossless guarantee**: Some elements and text positions may shift slightly. Photos, illustrations, icons, and hand-drawn marks remain standalone image assets without guaranteed internal editability, and math formulas are delivered as standalone images rather than native PowerPoint equations.
+- **Table and curve limits**: Native tables don't yet support diagonal headers or images embedded in cells. When text, rows, columns, or merges are unclear, the workflow rechecks the source at full resolution and reports unresolved gaps honestly instead of guessing or substituting a table screenshot. Native curve paths edit geometry, not underlying chart data.
+- **No quiet shortcuts on missing assets**: If neither the host built-in image tool nor CLI fallback can produce a compliant foreground asset, that slide fails validation or stays blocked—never downgraded to a warning or faked with crude shapes or text boxes laid over a full-page screenshot.
+- **Don't judge by thumbnails alone**: Visual similarity doesn't prove editability. Review PPTX object structure, editable text coverage, asset provenance, and `preview.png` / `split_assets_contact.png` comparisons together.

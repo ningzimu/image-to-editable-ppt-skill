@@ -5,9 +5,7 @@
   <a href="https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9">Demo video</a>
 </video>
 
-Image to Editable PPT is a skill that converts images, PDFs, and image-based PowerPoint files into **object-level editable PowerPoint presentations** (`.pptx`). It first normalizes the input into page-level tasks, then rebuilds each page as a `.pptx`: readable text is restored as native text boxes whenever possible, simple geometry is recreated as PowerPoint shapes, and complex visual elements are preserved as separate image assets with source records.
-
-![Image to Editable PPT overview](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/image-to-editable-ppt-overview.png)
+Image to Editable PPT turns slide images, PDFs, and image-based PowerPoint decks back into **object-level editable PowerPoint (`.pptx`) files**: readable text becomes native text boxes, simple shapes, curves, and regular tables become native PowerPoint objects, complex visuals such as photos and icons become standalone image assets with clear provenance, and math formulas are rendered via LaTeX into standalone formula images.
 
 ## Sponsor
 
@@ -24,57 +22,68 @@ Image to Editable PPT is a skill that converts images, PDFs, and image-based Pow
 
 ## How to Read These Docs
 
-If you just want to get started, see [Quick Start](/en/quickstart.md).
+Jump straight to the page that matches what you need right now:
 
-To understand why the skill is designed this way and why it consumes substantial tokens, see [Design Principles](/en/design.md).
-
-For installation, updates, OCR Token setup, or third-party image API configuration, see [Installation and Configuration](/en/installation.md).
-
-To understand the complete conversion process and output structure, see [Standard Workflow](/en/workflow.md).
-
-If you are already using the skill and run into problems, see [FAQ](/en/faq.md).
-
-## Pages
-
-- [Quick Start](/en/quickstart.md): the shortest path for first-time users, example commands, and output files.
-- [Design Principles](/en/design.md): object-level reconstruction, the rebuild–self-check–revision loop, and how this skill works alongside codex-ppt.
-- [Installation and Configuration](/en/installation.md): installation and update options, recommended permissions, OCR Token setup, image backends, and third-party API fallback.
-- [Standard Workflow](/en/workflow.md): the complete flow from input normalization and page dispatch through page reconstruction, final assembly, validation, and the output directory structure.
-- [FAQ](/en/faq.md): common questions about token usage, permission modes, OCR Tokens, reconstruction accuracy, and agent support.
-- [Example Prompts](/en/prompts.md): reusable prompts for converting a single image, multiple images, a PDF, or an image-based PowerPoint file.
+| Page | Best When You Want To | What's Inside |
+| --- | --- | --- |
+| [Quick Start](/en/quickstart.md) | Try your first slide as quickly as possible | Pre-flight checklist, shortest path to run, what to inspect, and output overview |
+| [Installation and Configuration](/en/installation.md) | Install, update, adjust permissions, or set up a third-party image API | One-sentence/manual install & update, Codex Full Access, runtime requirements, and image API setup |
+| [Example Prompts](/en/prompts.md) | Copy ready-to-send prompts into your agent | Single/multi-image, PDF, image-based PPTX, quality checks, resuming runs, and single-slide repairs |
+| [Standard Workflow](/en/workflow.md) | See what happens at each step and where files go | Full conversion stages, editable object scope, output folder layout, and real limits |
+| [Design Principles](/en/design.md) | Understand the architecture and why it uses substantial tokens | Three-step object reconstruction, local hints vs. model reading, self-check loop, and split with `codex-ppt` |
+| [FAQ](/en/faq.md) | Sort out quotas, permissions, fidelity, stalls, or errors | Common questions, capability limits, and step-by-step troubleshooting |
 
 ## Conversion Examples
 
-| Original | Editable result |
-| --- | --- |
-| ![Original market overview](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-market-snapshot.png) | ![Editable market overview](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-market-snapshot.png) |
-| ![Original project status report](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-status-report.png) | ![Editable project status report](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-status-report.png) |
-| ![Original kidney cancer MDT infographic](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-mdt-kidney-cancer.jpg) | ![Editable kidney cancer MDT infographic](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-mdt-kidney-cancer.png) |
+### Example 1: Garden Hall Slide (1 Image → 41 Independent Objects)
+
+| Original | Rebuilt Editable PPT |
+| :---: | :---: |
+| ![Garden hall original slide](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-mengyang-garden-hall.jpg) | ![Garden hall rebuilt editable PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-mengyang-garden-hall.webp) |
+
+![Garden hall exploded view (1 background, 16 foreground assets, 16 text boxes, 8 shapes)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-mengyang-garden-hall.webp)
+
+### Example 2: Wonder of the Night Slide (1 Image → 32 Independent Objects)
+
+| Original | Rebuilt Editable PPT |
+| :---: | :---: |
+| ![Wonder of the night original slide](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-night-wonder.webp) | ![Wonder of the night rebuilt editable PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-night-wonder.webp) |
+
+![Wonder of the night exploded view (1 background, 8 foreground assets, 19 text boxes, 4 shapes)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-night-wonder.webp)
+
+### Example 3: Investment Platform Infographic (1 Image → 152 Independent Objects)
+
+| Original | Rebuilt Editable PPT |
+| :---: | :---: |
+| ![Investment platform infographic original slide](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-investment-platform.webp) | ![Investment platform infographic rebuilt editable PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-investment-platform.webp) |
+
+![Investment platform infographic exploded view (1 background, 28 foreground assets, 73 text boxes, 50 shapes)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-investment-platform.webp)
 
 ## Key Features
 
-- Multiple input formats: convert a single image, multiple images, a multi-page PDF, or an image-based PowerPoint file into an editable `.pptx`.
-- Object-level reconstruction: text becomes native text boxes, simple geometry becomes PowerPoint shapes, and complex visual elements remain separate image assets, so all three object types can be adjusted independently.
-- Supports complete native curve paths, dash styles, and endpoint arrows for editing a whole line’s shape and style; curve paths are not data-linked charts. In PowerPoint, right-click a curve, choose **Edit Points**, select an endpoint or vertex, and drag its white control handle to adjust curvature.
-- Measurement-driven text restoration: OCR generates text annotations for every page, including bounding boxes, font sizes, font-size groups, and recognized text. The model reconstructs text from these measurements and automatically keeps same-level text at consistent sizes. See the OCR Token section in [Installation and Configuration](/en/installation.md).
-- Parallel multi-page reconstruction: the main agent dispatches multi-page inputs to page workers/subagents in parallel; single-page inputs use the same reconstruction flow locally in the main agent.
-- Image generation and editing prefer the current agent's built-in `image_gen.imagegen` tool. Only defined fallback conditions invoke `editppt image`, whose CLI selects between Codex OAuth and an OpenAI-compatible API.
-- Speaker notes from `.pptx` inputs are copied unchanged to the matching output pages without translation, summarization, or rewriting.
-- Stable page order: multiple images follow the order provided, while PDFs and `.pptx` files preserve their original page order.
+- **Flexible inputs, predictable slide order**: Handles a single image, multiple images, a multi-page PDF, or an image-based PPT / PPTX and always outputs an editable `.pptx`. Multiple images follow the exact order you provide; PDFs and `.pptx` files keep original page numbers. Original `.pptx` speaker notes are copied verbatim per slide without translation, summarization, or edits.
+- **Right object type for each element**:
+  - **Native text boxes**: Readable text comes back as native PowerPoint text boxes, with matching text levels kept at one consistent font size;
+  - **Native shapes and curves**: Simple geometry and smooth native curve paths with dash styles and endpoint arrows. In PowerPoint, right-click a curve, choose **Edit Points**, and drag its white control handles to adjust curvature (curve paths edit geometry only and are not data-linked charts);
+  - **Native tables**: Regular row-and-column tables become native PowerPoint tables with editable cells, row/column proportions, rectangular merges, and basic styling (diagonal headers and cell-embedded images are not yet supported);
+  - **Independent image assets and formulas**: Photos, illustrations, icons, badges, hand-drawn marks, and occluded complex backgrounds become standalone image assets with provenance records (movable and resizable, without guaranteeing internal editability); math formulas are transcribed into LaTeX and rendered with `editppt formula render-latex` as standalone images (SVG preferred, PNG fallback) rather than native PowerPoint equations.
+- **Local text measurement + direct model reading**: `editppt prepare` generates `text_hints.json` and `text_hints.png` locally with no OCR key. Built-in measurement only estimates where text sits and how big it is without recognizing characters; the model reads the actual text from the source image. Dense small print, rotated text, low-contrast labels, decimals, units, and chart numbers still deserve a quick human check.
+- **Local execution for one slide, parallel workers for decks**: Single-page inputs run locally in the main agent via `editppt run dispatch --local`; multi-page decks are dispatched in parallel batches (default `max_concurrent_pages`: 6) to real page workers/subagents, with inspectable state and resumable progress.
+- **Automatic image-tool fallback and clear network boundaries**: Image generation and editing prefer the host built-in image tool (such as Codex `image_gen.imagegen`) and only fall back to the `editppt image` CLI when the built-in tool is unavailable, errors out, cannot read an input, or returns no valid local file (trying local Codex OAuth `~/.codex/auth.json` before an OpenAI-compatible API). `editppt doctor` cannot detect the host built-in tool. Model inference and image processing may still use the network—this skill is not fully offline.
 
 ## Important Notes
 
-**This is not a lightweight converter.** The skill uses a multi-agent reconstruction workflow in which AI performs a rebuild → self-check → page-level revision loop, potentially over multiple iterations. It can consume substantial tokens: reconstructing a 10-slide deck may use an entire five-hour ChatGPT allowance, and a single slide may take more than 10 minutes. **ChatGPT Pro is recommended; Plus users should proceed with caution.**
-
-**Do not use this skill unless you have a strong need for editability.** A lighter alternative is to use `gpt-image-2.5-sunburst` directly: send it the slide image you want to change and ask it to make the targeted edits.
-
-**We recommend running this skill in Codex with Full Access enabled.** Otherwise, approval prompts may repeatedly interrupt OCR, image generation, and subagent dispatch. See [Installation and Configuration](/en/installation.md).
-
-This skill does not create a new presentation from an article, report, outline, or idea. If your goal is to generate a presentation, use [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
+- **Enable Full Access in Codex**: Conversions run for a while and handle image calls, file I/O, and subagent dispatch automatically; running without Full Access can pause repeatedly for manual approval. See [Installation and Configuration](/en/installation.md).
+- **Model floor**: Output relies heavily on visual reasoning and strict workflow adherence—quality is **not guaranteed on models below `gpt-5.5`**.
+- **Scope**: This skill rebuilds existing visual slides into editable PPTs; to create a brand-new deck from an article, report, outline, or idea, use [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
+- **Keep realistic fidelity expectations**: Neither a 100% pixel-identical replica nor lossless internal editability for every object is guaranteed. Judge deliverables by PPTX structure, editable text coverage, asset provenance, and preview comparisons together.
 
 ## Related Links
 
 - GitHub repository: https://github.com/ningzimu/image-to-editable-ppt-skill
 - Project website: https://ppt-skill.ningzimu.vip
+- Community support (Telegram): https://t.me/CodexPPT
 - Presentation-generation skill (sister project): https://github.com/ningzimu/codex-ppt-skill
-- Design and optimization experience: [What 2,000 GitHub Stars Taught Me: Great AI Skills Are Tuned, Not Written](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q)
+- Two-skill comparison deck: [skill_duo_intro.pdf](https://github.com/ningzimu/image-to-editable-ppt-skill/blob/main/assets/skill_duo_intro.pdf)
+- Design and tuning story (Chinese): [What 2,000 GitHub Stars Taught Me: Great AI Skills Are Tuned, Not Written](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q)
+- License: MIT

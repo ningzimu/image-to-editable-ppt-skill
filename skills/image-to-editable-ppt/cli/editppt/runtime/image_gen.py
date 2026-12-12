@@ -156,7 +156,10 @@ def _load_runtime_env() -> None:
             "PyYAML is required to read ~/.editppt/config.yaml. "
             "Reinstall editppt with pipx so package dependencies are installed."
         )
-    data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    try:
+        data = yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError:
+        _die(f"Invalid config file: {path}")
     if not isinstance(data, dict):
         _die(f"Invalid config file: {path}")
     for key, value in data.items():

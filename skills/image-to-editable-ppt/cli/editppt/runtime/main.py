@@ -69,8 +69,6 @@ def cmd_config(args: argparse.Namespace) -> int:
         argv.extend(["--model", args.model])
     if args.import_codex_ppt:
         argv.append("--import-codex-ppt")
-    if getattr(args, "paddle_ocr_token", None):
-        argv.extend(["--paddle-ocr-token", args.paddle_ocr_token])
     return run_script("runtime_env.py", argv)
 
 
@@ -472,7 +470,6 @@ runtime. API keys are masked in command output.
     config.add_argument("--base-url", help="OpenAI-compatible base URL, for example https://api.openai.com/v1.")
     config.add_argument("--clear-base-url", action="store_true", help="Remove OPENAI_BASE_URL from the config file.")
     config.add_argument("--model", help="Default image model for API fallback.")
-    config.add_argument("--paddle-ocr-token", metavar="TOKEN", help="PaddleOCR-VL token for content-aware text hints. Apply at https://aistudio.baidu.com/account/accessToken.")
     config.add_argument("--import-codex-ppt", action="store_true", help="Import compatible values from ~/.codex-ppt-skill/.env when present.")
     config.set_defaults(func=cmd_config)
 
@@ -610,15 +607,14 @@ Use this when a parent Agent selects image_gen.imagegen or when forcing other ba
     run_hints = run_sub.add_parser(
         "hints",
         help="Regenerate per-page text hints for a prepared run.",
-        description="Regenerate text_hints.json/png for every page (e.g. after configuring a PaddleOCR token mid-run).",
+        description="Regenerate text_hints.json/png for every page locally.",
         formatter_class=HELP_FORMATTER,
     )
     run_hints.add_argument("run", metavar="RUN", help="Run directory or deck_manifest.json path.")
-    run_hints.add_argument("--timeout", type=int, default=300, help="OCR job timeout in seconds.")
     run_hints.add_argument("--no-overlay", action="store_true", help="Skip the labeled overlay images.")
     run_hints.set_defaults(func=lambda args: run_script(
         "deck_text_hints.py",
-        [args.run, "--timeout", str(args.timeout)] + (["--no-overlay"] if args.no_overlay else []),
+        [args.run] + (["--no-overlay"] if args.no_overlay else []),
     ))
 
     finalize = run_sub.add_parser(
@@ -692,8 +688,8 @@ the reference for text_boxes positions and font sizes.
 
 build renders page.pptx and preview.png from manifest.json with the
 deterministic runtime. validate checks page.pptx against manifest.json
-exactly as `run record` will. contact-sheet writes the origin-versus-preview
-comparison image.
+exactly as `run record` will. contact-sheet compares the source and preview
+and shows the separated assets used on the page.
 """,
         formatter_class=HELP_FORMATTER,
         epilog="""Examples:
@@ -721,7 +717,7 @@ comparison image.
 
     page_contact = page_sub.add_parser(
         "contact-sheet",
-        help="Create the origin-versus-preview contact sheet for a page.",
+        help="Compare the source and preview and inspect separated assets.",
         add_help=False,
     )
     page_contact.add_argument("page_args", nargs=argparse.REMAINDER)
@@ -799,6 +795,10 @@ Patterns:
 
 def main() -> int:
     raw_argv = sys.argv[1:]
+    # Forwarded commands have their own parsers, which can print unknown options
+    # verbatim. No command accepts access tokens on the command line.
+    if any(arg.startswith("--") and arg.partition("=")[0].lower().endswith("-token") for arg in raw_argv):
+        build_parser().error("Unsupported credential option. See --help for supported options.")
     if len(raw_argv) >= 2 and raw_argv[0] == "image" and raw_argv[1] in {"generate", "edit"}:
         return run_script("image_gen.py", [raw_argv[1], *raw_argv[2:]])
 
@@ -810,7 +810,8 @@ def main() -> int:
             extra = []
             break
     if extra:
-        parser.error("unrecognized arguments: " + " ".join(extra))
+        # Unrecognized arguments can contain credentials, including inline values.
+        parser.error("unrecognized arguments. See --help for supported options.")
     return args.func(args)
 
 

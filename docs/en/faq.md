@@ -1,51 +1,66 @@
 # FAQ
 
-## Why Does It Consume So Many Tokens? Can ChatGPT Plus Users Run It?
+## Why Does It Consume Substantial Tokens?
 
-This skill uses a multi-agent reconstruction workflow. The AI runs a rebuild → self-check → page-level revision loop for every slide, and a page worker may make many attempts before the result is close enough to the source. Converting an image-based presentation into an editable one may cost two to three times as much as generating an image-based presentation.
-
-**ChatGPT Pro is recommended; Plus users should proceed with caution.** Reconstructing a 10-slide deck may use an entire five-hour allowance, and one slide may take more than 10 minutes. Plus users should start with a single slide.
+Every slide goes through a **rebuild → source comparison → local-repair** loop, and complex slides can take several rounds to get right. When a check fails, the workflow reuses verified assets for targeted fixes and stops as soon as checks pass rather than regenerating over harmless edges; even so, complex slides can still consume substantial tokens. For your first run, test one representative slide first.
 
 ## When Should I Not Use This Skill?
 
-Do not use it unless you have a strong need for editability. A lighter alternative is to use `gpt-image-2.5-sunburst` directly: send it the slide image you want to change and ask it to make targeted edits and return the revised image.
-
-This skill also does not generate a new presentation from an article, report, outline, or idea. That is the responsibility of [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill).
+This skill rebuilds existing visual slides into object-level editable PPTs—it does not author a brand-new deck from an article, report, outline, or idea (use [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill) for deck creation). Likewise, if you don't need to edit individual text boxes, shapes, or tables afterward, there's no need to run full object-level reconstruction.
 
 ## Why Is Full Access Recommended?
 
-The skill can run for a long time and automatically performs OCR, image generation and editing, file operations, subagent dispatch, and long polling. Ask for Approval mode repeatedly interrupts execution. Auto Approval mode is also known to block requests during OCR or image generation. If you are away from your computer, the conversion will stop. See [Installation and Configuration](/en/installation.md).
+Conversions can run for a long time and perform image generation/editing, file reads and writes, subagent dispatch, and polling automatically. "Ask for Approval" interrupts the run constantly, and even "Approve for me" can pause on image calls or third-party API requests—stalling unattended runs. See [Installation and Configuration](/en/installation.md).
 
-## What Is an OCR Token? Is It Required?
+## Do I Need to Configure OCR?
 
-It is not required, but it is strongly recommended. The skill uses Baidu PaddleOCR-VL to correct text bounding boxes, font sizes, and font-size groups so that text restoration is based on measurements rather than visual estimates. Obtain a free Token from Baidu AI Studio at <https://aistudio.baidu.com/account/accessToken>. The free allowance is sufficient for personal use.
+No. `editppt prepare` measures text locally by default with **no OCR key and no external OCR service**.
 
-On first use, the AI will ask for the Token once. Send it the Token, and the setting will persist. Without a Token, the skill falls back to built-in offline detection, which knows where text is and how large it is but does not recognize the content, so text reconstruction quality will be lower.
+Two quick things to keep in mind:
+
+- **Geometry only, no character recognition**: The local detector estimates where text sits and how big it is without reading characters; the model reads the actual text straight from the source image. Dense small print, rotated text, and low-contrast labels can be missed or merged—always double-check decimals, units, and chart numbers.
+- **Not fully offline**: Local text measurement uses no network, but model inference and image generation/editing may still require network access.
 
 ## Which Input Formats Are Supported?
 
-The skill supports a single image, multiple images, a multi-page PDF, and an image-based `.pptx`, and always outputs an editable `.pptx`. Multiple images become slides in the order provided, while PDFs and `.pptx` files preserve their original page order. Speaker notes from `.pptx` inputs are copied unchanged to the corresponding output slides.
+A single image, multiple images, a multi-page PDF, or an image-based PPT / PPTX—always outputting an editable `.pptx`. Multiple images follow the order you provide, while PDFs and `.pptx` files keep their original page order. Original `.pptx` speaker notes are copied verbatim per slide without translation, summarization, or edits.
 
 ## Can the Conversion Reproduce the Source Image Exactly?
 
-An exact match is not guaranteed. Readable text and simple shapes are restored as editable objects whenever possible, but some image elements and text positions may be slightly offset. Complex elements such as photos, illustrations, and textures usually remain separate image assets and are not guaranteed to be internally editable. Evaluate quality using the PPTX structure, text coverage, asset provenance, and preview comparison together. See the Limitations section in [Standard Workflow](/en/workflow.md).
+Neither a 100% pixel-identical replica nor lossless editability for every object is guaranteed:
+
+- **Natively editable objects**: Readable text becomes native text boxes; simple shapes and smooth curve paths become native objects (curves support **Edit Points** for geometry, not data-linked charts); regular row-and-column tables become native PowerPoint tables (diagonal headers and cell-embedded images aren't supported yet).
+- **Independent image assets**: Photos, illustrations, icons, badges, hand-drawn marks, and occluded complex backgrounds remain standalone image assets with provenance records—you can move and resize them, though internal editability isn't guaranteed.
+- **Math formulas**: Transcribed into LaTeX and rendered with `editppt formula render-latex` into standalone formula images (SVG preferred, PNG fallback), not native editable PowerPoint equations.
+- **Positioning and review**: Some elements and text boxes may shift slightly. Judge deliverables by PPTX object structure, editable text coverage, asset provenance, and preview comparisons together—see the Limitations section in [Standard Workflow](/en/workflow.md).
 
 ## Does It Support Agents Other Than Codex?
 
-Yes, with conditions. The agent must support skill loading, file access, and CLI execution. Multi-page tasks also require a page-worker or subagent dispatch mechanism. If the current environment cannot create page workers, run multi-page tasks in an environment that can.
+Yes, with a few requirements. Your host agent needs skill loading, local file read/write access, and CLI execution:
 
-Non-Codex environments such as Claude Code, OpenClaw, and Hermes Agent usually do not have Codex OAuth and require an OpenAI-compatible image API fallback. See [Installation and Configuration](/en/installation.md).
-
-Because results depend on the model's underlying reasoning and its ability to follow the skill, performance is not guaranteed with models below gpt-5.5.
+- **Single-page runs**: Handled locally by the main agent via `editppt run dispatch --local`—no page worker needed.
+- **Multi-page runs**: Require page worker/subagent dispatch. If your environment cannot spawn subagents, multi-page tasks cannot run there and need an environment that supports worker dispatch.
+- **Image backend**: Non-Codex agents (such as Claude Code, OpenClaw, or Hermes Agent) usually lack Codex OAuth and need an OpenAI-compatible image API fallback. See [Installation and Configuration](/en/installation.md).
+- **Model floor**: Output quality is **not guaranteed on models below gpt-5.5**.
 
 ## Which Image Generator Does It Use? Do I Need an API Key?
 
-Image generation and editing prefer the current agent's built-in `image_gen.imagegen` tool. The workflow falls back to `editppt image` only under defined conditions, such as an unavailable or failed built-in tool, an unreadable edit input, or no valid local image result. The CLI tries local Codex OAuth first, using your subscription's image allowance, and then reads OpenAI-compatible API configuration from `~/.editppt/config.yaml`. Codex subscribers usually do not need to configure an API key. For a third-party fallback, give the AI the service's base URL, model name, and API key; it will save them to user-level configuration and mask sensitive values.
+It follows a fixed fallback chain: **host built-in image tool (such as Codex `image_gen.imagegen`) first → `editppt image` CLI fallback second (trying local Codex OAuth `~/.codex/auth.json` before an OpenAI-compatible API in `~/.editppt/config.yaml` or environment variables)**.
+
+- CLI fallback kicks in only when the built-in tool is unavailable, errors out, cannot read an edit input, or returns no valid local image.
+- Codex subscribers usually don't need an API key.
+- If you do need a third-party fallback, configure it locally yourself: edit `~/.editppt/config.yaml` (`%USERPROFILE%\.editppt\config.yaml` on Windows), set local environment variables (such as `OPENAI_API_KEY`) in your runtime environment, or import from an existing local `~/.codex-ppt-skill/.env` with `editppt config --import-codex-ppt`, then verify with `editppt doctor --check-api` (secrets are masked in output). **Never paste real API keys into AI chat, prompts, shell command history, or project folders**—see [Installation and Configuration](/en/installation.md).
+- Note: `editppt doctor` checks only local dependencies and CLI fallback readiness—it **cannot detect whether the host agent provides a built-in image tool**.
 
 ## How Do I Update the Skill?
 
-Ask your agent to update it by sending: “Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill”. Alternatively, download the latest zip from Releases, replace the existing directory, and restart the agent. API credentials and the OCR Token are stored outside the skill directory in `~/.editppt/config.yaml`, so updates do not remove them. See [Installation and Configuration](/en/installation.md).
+Tell your agent `Update the image-to-editable-ppt skill from https://github.com/ningzimu/image-to-editable-ppt-skill`, or download the latest zip from Releases, replace the existing folder, refresh the CLI (`pipx install --force --editable <skill-root>/cli`), and restart the agent. User-level API credentials live outside the skill directory in `~/.editppt/config.yaml`, so updates leave them untouched. See [Installation and Configuration](/en/installation.md).
 
 ## What Should I Do If a Conversion Stops Partway Through?
 
-First check whether the permission mode is waiting for your approval (see the Full Access question above). Per-page dispatch and completion state are recorded in `page_jobs.json` and `run_state.json` inside the task directory. Ask the AI to inspect the current run state and continue any unfinished pages.
+Run through this quick checklist to get back on track:
+
+1. **Check for a waiting approval prompt**: If Full Access is off, look for a paused image-call, network, or subagent approval in your chat or terminal.
+2. **Make sure a slow slide isn't still actively running**: Complex slides can legitimately take over 10 minutes—don't kill or reset an active page worker just because it's slow.
+3. **Check run state and validation reports**: Progress lives in `page_jobs.json` and `run_state.json` inside `output/image-to-editable-ppt/{job-id}/`. If a slide failed or blocked, open `pages/page_NNN/validation.json` for the exact reason (such as missing image credentials or missing local TeX tooling for a formula warning).
+4. **Fix the blocker and resume**: Once you resolve the issue, ask the AI to inspect the latest run and finish only the remaining slides—already recorded slides are preserved automatically. Grab a ready-made resume prompt from [Example Prompts](/en/prompts.md).

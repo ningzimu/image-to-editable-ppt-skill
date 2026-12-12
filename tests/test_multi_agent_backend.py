@@ -230,7 +230,7 @@ class MultiAgentBackendTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, result.stderr)
         payload = json.loads(result.stdout)
         self.assertIn("network_approval", payload)
-        self.assertIn("paddle_rejection_guidance", payload["network_approval"])
+        self.assertEqual(["editppt image generate/edit"], payload["network_approval"]["commands"])
         self.assertNotIn("skill_root", payload)
         self.assertNotIn("<repo-path>", json.dumps(payload, ensure_ascii=False))
         self.assertNotIn("pipx upgrade image-to-editable-ppt", json.dumps(payload, ensure_ascii=False))
@@ -248,10 +248,9 @@ class MultiAgentBackendTest(unittest.TestCase):
             )
             self.assertEqual(0, result.returncode, result.stderr)
             self.assertIn("network approval:", result.stdout)
-            self.assertIn("OCR/image backend", result.stdout)
+            self.assertIn("image backend", result.stdout)
             self.assertIn("task-local page images", result.stdout)
-            self.assertIn("paddle approval rejection:", result.stdout)
-            self.assertIn("text sizing stays stable", result.stdout)
+            self.assertIn("text hints=builtin-ink (local geometry, no credentials required)", result.stdout)
 
     def test_image_batch_command_is_removed(self):
         result = subprocess.run(
@@ -700,7 +699,8 @@ class MultiAgentBackendTest(unittest.TestCase):
             )
             self.assertEqual(0, result.returncode, result.stderr)
             payload = json.loads(result.stdout)
-            self.assertEqual({"fitz", "PIL", "openai", "yaml", "numpy", "requests"}, set(payload["dependencies"]))
+            self.assertEqual({"fitz", "PIL", "openai", "yaml", "numpy"}, set(payload["dependencies"]))
+            self.assertEqual(["editppt image generate/edit"], payload["network_approval"]["commands"])
             self.assertEqual("cli-fallback-only", payload["image_backend"]["scope"])
             self.assertFalse(payload["agent_builtin_imagegen"]["checked"])
             self.assertIsNone(payload["agent_builtin_imagegen"]["ready"])

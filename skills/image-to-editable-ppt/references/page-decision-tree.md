@@ -121,7 +121,7 @@ An asset sheet is source-faithful separation, not redraw. The generation prompt 
 - Preserve original shapes, strokes, colors, proportions, internal spacing, texture, and visual identity.
 - Use a flat chroma-key background; choose the key color based on the subject colors in `visual_inventory`. This keeps generation compatible with image backends that do not support transparent output; do not require transparent generation first. Keep extraction prompts source-faithful and do not add shadows or effects.
 - Put as many icons and foreground visual objects as practical onto one sparse asset sheet. Create multiple asset sheets only when a single sheet cannot fit all required objects with clear separation.
-- Every object complete, not touching or overlapping other objects, with generous empty space between neighboring objects and sufficient outer padding so `process-sheet` can split each icon/object cleanly.
+- Keep each object whole, including detached strokes, arrowheads and existing shadows that move with it. Leave generous gaps and outer padding so `process-sheet` can separate objects without touching or overlap.
 - Object count and order match `visual_inventory`.
 - Remove ordinary editable text and labels; preserve identity text classified under section 3.1 (such as logo wordmarks). Do not add pseudo-text or watermarks.
 - No whole cards, whole panels, whole charts, or full-page fragments.
@@ -156,17 +156,17 @@ Exceptions — text that is part of brand or background identity rather than edi
 - Small text inside UI screenshots that is not required to be editable.
 - Signage in photo backgrounds.
 - Textures such as newspapers, book pages, or code.
-- Tiny text with very low OCR confidence that does not affect main meaning.
+- Tiny text with very low legibility that does not affect main meaning.
 
 Explain each exception in `visual_inventory` or `asset_provenance`. Never disguise main titles, subtitles, body text, table text, legends, axis labels, numbers, tags, or button text as exceptions.
 
 Use reliable measured font sizes and positions first; inspect the source to correct missing or implausible measurements rather than treating detection as ground truth. Every page dir contains `text_hints.json` (each detected line's source-pixel `box_px`, glyph height, and derived font sizes; the `backend` field records which detector produced them) and `text_hints.png`, the source image with every detected line framed and labeled. If missing, regenerate with `editppt page hints <page_dir>`. Use the hints like this:
 
-- Match each detected line in the overlay image to the text you read in the source.
+- The local detector measures geometry only. Read the original at full resolution, checking dense columns, small labels, decimals, signs and units separately. Match the resulting lines to the overlay.
 - Copy the measured `box_px` and the matching font size column (`font_pt_if_cjk` for CJK text, `font_pt_if_latin` for Latin) into the corresponding `text_boxes` item.
 - Add `"font_size_source": "measured"` to every box sized this way — the deterministic builder then trusts the measured size instead of applying its conservative shrink, which otherwise makes text systematically smaller than the source.
 - Hints are advisory and incomplete by design. Fill lines the detector missed and correct lines it merged with a graphic or labeled implausibly (a box sitting on an icon or photo) from your own reading of the source — a missed hint never means the text can be dropped.
-- Same-level text uses exactly one font size: lines sharing a `size_group` get the same size, hand-added text joins the size group of its level, and the final page keeps same-level text identical even where individual measurements disagree slightly.
+- Same-level text uses exactly one font size: visually equivalent lines sharing a `size_group` get the same size, hand-added text joins the size group of its level, and the final page keeps same-level text identical even where individual measurements disagree slightly.
 - Keep deterministic runtime fitting (`fit_text`) enabled as the overflow guard; tuning fields and when to disable it are in `manifest-schema.md`.
 - After building a preview, compare text by level against the source; do not enlarge titles, body text, or labels by default. If any level looks larger, heavier, more crowded, or wraps more than the source, fix the font size or box before continuing.
 
@@ -249,7 +249,7 @@ Whoever rebuilds the page checks it once against this list; after a repair, rech
 
 Structure and artifacts:
 
-- `page.pptx` builds from `manifest.json` and opens; `preview.png` exists; `split_assets_contact.png` exists and shows an origin-versus-preview comparison.
+- `page.pptx` builds from `manifest.json` and opens; `preview.png` exists; `split_assets_contact.png` shows the source and preview followed by each distinct placed, separated asset.
 - Every final raster asset has provenance.
 
 Background:
@@ -262,7 +262,7 @@ Background:
 Assets:
 
 - `visual_inventory` covers all non-text visual objects; each has an independent representation unless explicitly recorded as background; no required object is missing or stood in by a low-quality placeholder.
-- Object sources satisfy sections 1-3; compare separated assets with their source identities.
+- Object sources satisfy sections 1-3. Compare each isolated thumbnail with its source object. Adjacent fragments can look complete in the assembled preview. Inspect the full asset when uncertain.
 - Split assets have no fused objects, missing edges, wrong names, fragments, or cross-object shadows; check alpha edges for chroma-key remnants and apply the minor-defect tolerance in "Fix versus Warning".
 
 Text:
