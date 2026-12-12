@@ -18,7 +18,7 @@ The skill can run for a long time and automatically performs image generation an
 
 ## Do I Need to Configure OCR?
 
-Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
+Text measurements run locally without an OCR key.
 
 The built-in detector examines overlapping regions to estimate line positions, glyph heights and font-size groups. The AI reads the text from the original image. Small, rotated or low-contrast labels can be missed or merged. Check decimals, units and chart values carefully. Model calls and image generation or editing may still use the network.
 

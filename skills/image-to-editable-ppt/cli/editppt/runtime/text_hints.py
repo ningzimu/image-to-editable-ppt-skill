@@ -222,7 +222,7 @@ def draw_overlay(source: Image.Image, lines: list[dict], out_path: Path) -> None
     for line in lines:
         x, y, w, h = line["box_px"]
         draw.rectangle([x, y, x + w, y + h], outline="#e02020", width=2)
-        label_pt = line.get("font_pt") or line["font_pt_if_cjk"]
+        label_pt = line["font_pt_if_cjk"]
         label = f"{line['id']} {label_pt}pt"
         if line["line_count"] > 1:
             label += f" x{line['line_count']}"

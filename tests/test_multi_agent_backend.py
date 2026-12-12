@@ -250,8 +250,7 @@ class MultiAgentBackendTest(unittest.TestCase):
             self.assertIn("network approval:", result.stdout)
             self.assertIn("image backend", result.stdout)
             self.assertIn("task-local page images", result.stdout)
-            self.assertNotIn("paddle", result.stdout.lower())
-            self.assertIn("text hints=builtin-ink", result.stdout)
+            self.assertIn("text hints=builtin-ink (local geometry, no credentials required)", result.stdout)
 
     def test_image_batch_command_is_removed(self):
         result = subprocess.run(
@@ -701,6 +700,7 @@ class MultiAgentBackendTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             payload = json.loads(result.stdout)
             self.assertEqual({"fitz", "PIL", "openai", "yaml", "numpy"}, set(payload["dependencies"]))
+            self.assertEqual(["editppt image generate/edit"], payload["network_approval"]["commands"])
             self.assertEqual("cli-fallback-only", payload["image_backend"]["scope"])
             self.assertFalse(payload["agent_builtin_imagegen"]["checked"])
             self.assertIsNone(payload["agent_builtin_imagegen"]["ready"])

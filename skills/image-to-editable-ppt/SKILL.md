@@ -63,7 +63,7 @@ editppt prepare <input...>
 
 After this completes, there must be a run directory, `deck_manifest.json`, `page_jobs.json`, `notes_manifest.json`, and each page must have `source.png` plus `page_request.json`.
 
-Text measurements are local even when legacy OCR credentials exist. Do not ask for an OCR token or submit the input to an OCR service. Continue to dispatch if measurements are incomplete. See `references/page-decision-tree.md` section 3.1 for handling gaps.
+Keep text measurement local. Do not request credentials for this step or send inputs to an external OCR service. Continue to dispatch if measurements are incomplete. See `references/page-decision-tree.md` section 3.1 for handling gaps.
 
 ### Phase 2: Rebuild Or Dispatch Pages
 

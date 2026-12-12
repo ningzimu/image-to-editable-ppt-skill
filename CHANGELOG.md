@@ -6,10 +6,14 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ### Improvements
 
-- Measure text locally without OCR credentials or uploads, including on installations with legacy tokens. Recover more small labels beside graphics and large titles with overlapping strips at two scales.
+- Measure text locally without credentials or uploads. Recover more small labels beside graphics and large titles with overlapping strips at two scales.
 - Show each placed, separated asset once below the page comparison to help catch clipped strokes and residual backgrounds.
 - Speed up chroma-key removal on repeated colors with a bounded, per-image cache and histogram-based alpha counts.
 - Shorten page instructions and clarify how to check detached strokes, arrowheads and shadows against the source.
+
+### Fixes
+
+- Reject unknown CLI configuration arguments without printing their values. Keep unrelated settings intact when updating image configuration.
 
 ### Documentation
 
@@ -27,7 +31,7 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ### Improvements
 
-- Reuse verified page assets during local recovery and load worker references by task instead of requiring every reference in full. Preserve OCR setup and blocked-OCR user interaction. (#38)
+- Reuse verified page assets during local recovery and load worker references by task instead of requiring every reference in full. (#38)
 
 - Add whole-object region splitting that retains disconnected details after chroma-key removal; keep flat-color asset generation as the default and fix processing of already-transparent supplied sheets. (#38)
 
@@ -99,13 +103,13 @@ Release notes are generated from this file. Keep changelog entries in English.
 - Route the Codex OAuth image backend through the Codex Images generation and edit endpoints instead of the Responses image-generation tool. (#12)
 - Align `editppt image` with the Codex GPT Image workflow: default model, automatic size and quality, a longer Codex OAuth timeout, and a narrow backend request payload that passes only the retained image parameters. (#12)
 - Remove the `editppt image batch` interface so page-local image jobs run serially, and document that foreground icons should be grouped into one sparse asset sheet with generous gaps unless one sheet cannot fit them. (#12)
-- Clarify that user-requested conversions authorize necessary OCR and image-backend calls while limiting uploads to task-local page images, prompts, masks, and references. (#12)
-- Document upfront network approval handling for PaddleOCR, Codex OAuth image calls, and configured OpenAI-compatible image APIs in restricted agent environments. (#12)
+- Clarify that user-requested conversions authorize necessary image-backend calls while limiting uploads to task-local page images, prompts, masks, and references. (#12)
+- Document upfront network approval handling for Codex OAuth image calls and configured OpenAI-compatible image APIs in restricted agent environments. (#12)
 - Guard `editppt run reset` for dispatched pages with `--confirm-lost` and a matching `--agent-id`, and document that slow active page workers must not be reset or replaced. (#12)
 
 ### Documentation
 
-- Add upfront README guidance recommending Codex Full Access mode for long-running OCR and image-backend reconstruction workflows. (#12)
+- Add upfront README guidance recommending Codex Full Access mode for long-running image reconstruction workflows. (#12)
 
 ## 0.2.0
 
@@ -117,9 +121,8 @@ Release notes are generated from this file. Keep changelog entries in English.
 - Add `editppt formula render-latex` for rendering LaTeX formulas into PPT image assets and manifest fragments. (#3)
 - Add source-aspect-preserving slide preparation with automatic custom slide canvases and content boxes for non-widescreen inputs. (#3)
 - Add `editppt page hints`: dependency-free text-line detection and measurement on `source.png` (per-tile binarization, bridge-tolerant XY-cut segmentation, ink metrics). It outputs advisory `text_hints.json` and a labeled `text_hints.png` overlay so the page author fills `text_boxes` positions and font sizes from measurement instead of visual estimation. (#5)
-- Distribute text hints during prepare: every page directory receives `text_hints.json` and the labeled `text_hints.png` overlay alongside its `source.png`, so page workers start with measurements in place. With a PaddleOCR-VL token (`PADDLE_OCR_TOKEN` env var or `~/.editppt/config.yaml`), every input type is OCR'd in a single batch job — PDFs are submitted directly and image/PPTX page sources are bundled into a temporary PDF first — with text blocks locally re-measured and rescaled to each page's resolution. Without a token or on failure, the built-in offline detector runs per page; pages where the OCR layout model collapses (dense diagrams classified as one figure, <=2 text lines while the offline detector finds 6+) automatically fall back to the offline result. `--no-text-hints` skips the step. (#5)
-- Add `editppt run hints` to regenerate a prepared run's text hints in place (e.g. right after configuring a PaddleOCR token mid-run), and make the missing-token notice an explicit ask-the-user-once checkpoint before page reconstruction instead of a fire-and-forget tip. (#5)
-- Add `editppt config --paddle-ocr-token` and first-use guidance: doctor reports the active text-hints backend and, when no token is configured, prepare and doctor point to the token application page (https://aistudio.baidu.com/account/accessToken). The token is stored masked in `~/.editppt/config.yaml` alongside the image API credentials. (#5)
+- Distribute text hints during prepare: every page directory receives `text_hints.json` and the labeled `text_hints.png` overlay alongside its `source.png`, so page workers start with measurements in place. `--no-text-hints` skips the step. (#5)
+- Add `editppt run hints` to regenerate a prepared run's text hints in place. (#5)
 - Snap measured font sizes to design levels: detected lines are clustered into size groups (same-level text gets exactly one font size instead of per-line jitter), exposed as `size_group` in the hints output. (#5)
 - Trust measured font sizes in the deterministic builder: text boxes tagged `"font_size_source": "measured"` are clamped only at the geometric fit limit instead of the conservative 0.9 safety shrink, which made correctly sized text systematically smaller than the source. Hand-written boxes keep the existing conservative behavior. (#5)
 - Add `editppt run reset`: return a failed or stuck page to `pending`, clearing its dispatch and result records so a new worker can be dispatched. This closes the previously dead-ended failure paths — a worker returning `passed: false`, a rejected record, or a lost worker. (#5)
@@ -164,7 +167,6 @@ Release notes are generated from this file. Keep changelog entries in English.
 - Require absolute worker prompt paths, real page-worker dispatch for multi-page runs, and top-level `passed` in page validation outputs. (#3)
 - Update Chinese and English README files for CLI installation, update instructions, backend configuration, multi-agent usage, and reconstruction limits. (#3)
 - Clarify that image API fallback configuration is AI-assisted, without manual CLI installation or key-configuration commands in the READMEs. (#5)
-- Document the OCR token in both READMEs: text size/position correction relies on a free PaddleOCR-VL token (application URL, config command, free-quota reassurance), replacing the outdated "no third-party OCR dependency" claim; the offline detector remains the degraded fallback. (#5)
 - Lock the three-step execution order in the worker prompt and decision tree: text hints belong to step 3 and are consumed only after background and foreground decisions, with step-1/2 image jobs submitted first so the order costs no wall-clock time. (#5)
 - Clarify that final deck assembly rebuilds from recorded page manifests rather than concatenating page-level PPTX files. (#5)
 - Document the skill-local page-worker prompt builder script in the skill workflow and CLI helper. (#5)
@@ -181,9 +183,8 @@ Release notes are generated from this file. Keep changelog entries in English.
 ### Features
 
 - Add `editppt page hints`: dependency-free text-line detection and measurement on `source.png` (per-tile binarization, bridge-tolerant XY-cut segmentation, ink metrics). It outputs advisory `text_hints.json` and a labeled `text_hints.png` overlay so the page author fills `text_boxes` positions and font sizes from measurement instead of visual estimation. (#5)
-- Distribute text hints during prepare: every page directory receives `text_hints.json` and the labeled `text_hints.png` overlay alongside its `source.png`, so page workers start with measurements in place. With a PaddleOCR-VL token (`PADDLE_OCR_TOKEN` env var or `~/.editppt/config.yaml`), every input type is OCR'd in a single batch job — PDFs are submitted directly and image/PPTX page sources are bundled into a temporary PDF first — with text blocks locally re-measured and rescaled to each page's resolution. Without a token or on failure, the built-in offline detector runs per page; pages where the OCR layout model collapses (dense diagrams classified as one figure, <=2 text lines while the offline detector finds 6+) automatically fall back to the offline result. `--no-text-hints` skips the step. (#5)
-- Add `editppt run hints` to regenerate a prepared run's text hints in place (e.g. right after configuring a PaddleOCR token mid-run), and make the missing-token notice an explicit ask-the-user-once checkpoint before page reconstruction instead of a fire-and-forget tip. (#5)
-- Add `editppt config --paddle-ocr-token` and first-use guidance: doctor reports the active text-hints backend and, when no token is configured, prepare and doctor point to the token application page (https://aistudio.baidu.com/account/accessToken). The token is stored masked in `~/.editppt/config.yaml` alongside the image API credentials. (#5)
+- Distribute text hints during prepare: every page directory receives `text_hints.json` and the labeled `text_hints.png` overlay alongside its `source.png`, so page workers start with measurements in place. `--no-text-hints` skips the step. (#5)
+- Add `editppt run hints` to regenerate a prepared run's text hints in place. (#5)
 - Snap measured font sizes to design levels: detected lines are clustered into size groups (same-level text gets exactly one font size instead of per-line jitter), exposed as `size_group` in the hints output. (#5)
 - Trust measured font sizes in the deterministic builder: text boxes tagged `"font_size_source": "measured"` are clamped only at the geometric fit limit instead of the conservative 0.9 safety shrink, which made correctly sized text systematically smaller than the source. Hand-written boxes keep the existing conservative behavior. (#5)
 - Add `editppt run reset`: return a failed or stuck page to `pending`, clearing its dispatch and result records so a new worker can be dispatched. This closes the previously dead-ended failure paths — a worker returning `passed: false`, a rejected record, or a lost worker. (#5)
@@ -205,7 +206,6 @@ Release notes are generated from this file. Keep changelog entries in English.
 ### Documentation
 
 - Clarify that image API fallback configuration is AI-assisted, without manual CLI installation or key-configuration commands in the READMEs. (#5)
-- Document the OCR token in both READMEs: text size/position correction relies on a free PaddleOCR-VL token (application URL, config command, free-quota reassurance), replacing the outdated "no third-party OCR dependency" claim; the offline detector remains the degraded fallback. (#5)
 - Lock the three-step execution order in the worker prompt and decision tree: text hints belong to step 3 and are consumed only after background and foreground decisions, with step-1/2 image jobs submitted first so the order costs no wall-clock time. (#5)
 - Clarify that final deck assembly rebuilds from recorded page manifests rather than concatenating page-level PPTX files. (#5)
 - Document the skill-local page-worker prompt builder script in the skill workflow and CLI helper. (#5)

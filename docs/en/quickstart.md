@@ -8,7 +8,7 @@ This page is for first-time Image to Editable PPT users. Prepare one or more sli
 
 - **Usage allowance**: conversion consumes substantial tokens. ChatGPT Pro is recommended; Plus users should proceed with caution, as reconstructing a 10-slide deck may use an entire five-hour allowance. Start with one slide for your first trial.
 - **Permissions**: we recommend running the skill in Codex with Full Access enabled. Otherwise, approval prompts may repeatedly interrupt the workflow. See [Installation and Configuration](/en/installation.md).
-- Text measurements run locally without an OCR key. Legacy settings do not trigger remote OCR.
+- Text measurements run locally without an OCR key.
 
 ## Fastest Way to Use It
 

@@ -611,7 +611,6 @@ Use this when a parent Agent selects image_gen.imagegen or when forcing other ba
         formatter_class=HELP_FORMATTER,
     )
     run_hints.add_argument("run", metavar="RUN", help="Run directory or deck_manifest.json path.")
-    run_hints.add_argument("--timeout", type=int, help=argparse.SUPPRESS)
     run_hints.add_argument("--no-overlay", action="store_true", help="Skip the labeled overlay images.")
     run_hints.set_defaults(func=lambda args: run_script(
         "deck_text_hints.py",
@@ -796,13 +795,14 @@ Patterns:
 
 def main() -> int:
     raw_argv = sys.argv[1:]
+    # Forwarded commands have their own parsers, which can print unknown options
+    # verbatim. No command accepts access tokens on the command line.
+    if any(arg.startswith("--") and arg.partition("=")[0].lower().endswith("-token") for arg in raw_argv):
+        build_parser().error("Unsupported credential option. See --help for supported options.")
     if len(raw_argv) >= 2 and raw_argv[0] == "image" and raw_argv[1] in {"generate", "edit"}:
         return run_script("image_gen.py", [raw_argv[1], *raw_argv[2:]])
 
     parser = build_parser()
-    # Reject removed credential options before argparse can echo their values.
-    if raw_argv[:1] == ["config"] and any(arg.split("=", 1)[0] == "--paddle-ocr-token" for arg in raw_argv):
-        parser.error("Text measurement is local. Remove the obsolete OCR option.")
     args, extra = parser.parse_known_args()
     for attr in ("image_args", "process_args", "record_image_args", "page_args"):
         if hasattr(args, attr):
@@ -810,7 +810,8 @@ def main() -> int:
             extra = []
             break
     if extra:
-        parser.error("unrecognized arguments: " + " ".join(extra))
+        # Unrecognized arguments can contain credentials, including inline values.
+        parser.error("unrecognized arguments. See --help for supported options.")
     return args.func(args)
 
 

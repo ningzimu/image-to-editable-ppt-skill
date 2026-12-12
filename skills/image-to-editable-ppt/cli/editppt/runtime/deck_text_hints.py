@@ -36,7 +36,6 @@ def write_hints(page_dir: Path, hints: dict, overlay: bool) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Generate per-page text hints for a prepared run.")
     parser.add_argument("run", help="Run directory or deck_manifest.json path.")
-    parser.add_argument("--timeout", type=int, help=argparse.SUPPRESS)
     parser.add_argument("--no-overlay", action="store_true", help="Skip the labeled overlay images.")
     args = parser.parse_args()
 

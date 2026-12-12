@@ -56,8 +56,12 @@ def read_config_file(path):
         raise SystemExit(
             f"PyYAML is required to read editppt config. Reinstall with {cli_reinstall_hint()}."
         ) from exc
-    with path.open("r", encoding="utf-8") as handle:
-        data = yaml.safe_load(handle) or {}
+    try:
+        with path.open("r", encoding="utf-8") as handle:
+            data = yaml.safe_load(handle) or {}
+    except yaml.YAMLError:
+        # Parser diagnostics can include entire lines of credentials.
+        raise SystemExit(f"Invalid config file: {path}") from None
     if not isinstance(data, dict):
         raise SystemExit(f"Invalid config file: {path}")
     return data
@@ -72,10 +76,8 @@ def write_config_file(path, values):
         raise SystemExit(
             f"PyYAML is required to write editppt config. Reinstall with {cli_reinstall_hint()}."
         ) from exc
-    data = {key: values[key] for key in ENV_FIELDS if values.get(key)}
-    # Keep dormant legacy settings on image config updates, without displaying them.
-    if values.get("PADDLE_OCR_TOKEN"):
-        data["PADDLE_OCR_TOKEN"] = values["PADDLE_OCR_TOKEN"]
+    # Preserve unrelated settings on disk. Only ENV_FIELDS are managed or displayed.
+    data = {key: value for key, value in values.items() if key not in ENV_FIELDS or value}
     try:
         fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, stat.S_IRUSR | stat.S_IWUSR)
         with os.fdopen(fd, "w", encoding="utf-8") as handle:
@@ -293,7 +295,9 @@ def main():
     cfg.add_argument("--model", help="Default image model for API fallback.")
     cfg.add_argument("--import-codex-ppt", action="store_true", help="Import compatible values from ~/.codex-ppt-skill/.env when present.")
     cfg.set_defaults(func=config)
-    args = parser.parse_args()
+    args, extra = parser.parse_known_args()
+    if extra:
+        parser.error("unrecognized arguments. See --help for supported options.")
     raise SystemExit(args.func(args))
 
 

@@ -171,7 +171,7 @@ class SizeGroupClusterTest(unittest.TestCase):
 
 
 class DeckTextHintsTest(unittest.TestCase):
-    def test_offline_fallback_writes_hints_per_page(self):
+    def test_local_detector_writes_hints_per_page(self):
         import json as _json
         import os as _os
         import subprocess as _sub
@@ -193,8 +193,7 @@ class DeckTextHintsTest(unittest.TestCase):
                           for p in ("page_001", "page_002")]}))
 
             env = dict(_os.environ)
-            env.pop("PADDLE_OCR_TOKEN", None)
-            env["EDITPPT_CONFIG_HOME"] = str(Path(tmp) / "nohome")  # 避免读取本机 token 配置
+            env["EDITPPT_CONFIG_HOME"] = str(Path(tmp) / "nohome")
             result = _sub.run([sys.executable, str(RUNTIME_DIR / "deck_text_hints.py"), str(run_dir)],
                               env=env, text=True, capture_output=True)
             self.assertEqual(0, result.returncode, result.stderr)
@@ -204,8 +203,13 @@ class DeckTextHintsTest(unittest.TestCase):
                 self.assertTrue(hints_path.exists())
                 hints = _json.loads(hints_path.read_text())
                 self.assertEqual("builtin-ink", hints["backend"])
-                self.assertTrue(hints["lines"], "fallback detector must report the drawn text")
+                self.assertTrue(hints["lines"], "local detector must report the drawn text")
+                self.assertTrue(all("text" not in line for line in hints["lines"]))
                 self.assertTrue((run_dir / "pages" / page_id / "text_hints.png").exists())
+            for command in ([RUNTIME_DIR / "main.py", "run", "hints"], [RUNTIME_DIR / "deck_text_hints.py"]):
+                result = _sub.run([sys.executable, *command, run_dir, "--timeout", "1"],
+                                  env=env, text=True, capture_output=True)
+                self.assertEqual(2, result.returncode)
 
 
 class LocalMeasurementTests(unittest.TestCase):
@@ -226,14 +230,46 @@ class LocalMeasurementTests(unittest.TestCase):
             self.assertAlmostEqual(top + 7, y + h / 2, delta=2)
             self.assertAlmostEqual(14, line["glyph_height_px"], delta=1)
 
-    def test_retired_config_option_never_echoes_values(self):
+    def test_unknown_config_options_never_echo_values_or_write_config(self):
+        import os
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, EDITPPT_CONFIG_HOME=tmp)
+            for script in ("main.py", "runtime_env.py"):
+                for args in (["--unknown", "dummy-value"], ["--unknown=dummy-value"]):
+                    result = subprocess.run(
+                        [sys.executable, RUNTIME_DIR / script, "config", "--model", "test", *args],
+                        env=env, text=True, capture_output=True)
+                    self.assertEqual(2, result.returncode)
+                    self.assertNotIn("dummy-value", result.stderr + result.stdout)
+                    self.assertFalse((Path(tmp) / "config.yaml").exists())
+
+    def test_forwarded_commands_reject_tokens_before_subprocesses(self):
         import subprocess
 
-        for args in (["--paddle-ocr-token", "dummy-value"], ["--paddle-ocr-token=dummy-value"]):
-            result = subprocess.run([sys.executable, str(RUNTIME_DIR / "main.py"), "config", *args],
-                                    text=True, capture_output=True)
-            self.assertNotEqual(0, result.returncode)
-            self.assertNotIn("dummy-value", result.stderr + result.stdout)
+        for command in (["page", "hints", "."], ["image", "generate", "--dry-run"]):
+            for args in (["--token", "dummy-value"], ["--access-token=dummy-value"]):
+                result = subprocess.run([sys.executable, RUNTIME_DIR / "main.py", *command, *args],
+                                        text=True, capture_output=True)
+                self.assertEqual(2, result.returncode)
+                self.assertNotIn("dummy-value", result.stderr + result.stdout)
+
+    def test_invalid_config_never_prints_source_lines(self):
+        import os
+        import subprocess
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            env = dict(os.environ, EDITPPT_CONFIG_HOME=tmp)
+            (Path(tmp) / "config.yaml").write_text("UNRELATED: [dummy-value}\n")
+            for command in (["doctor"], ["config"], ["image", "generate", "--dry-run"]):
+                result = subprocess.run([sys.executable, RUNTIME_DIR / "main.py", *command],
+                                        env=env, text=True, capture_output=True)
+                self.assertNotEqual(0, result.returncode)
+                self.assertIn("Invalid config file", result.stderr)
+                self.assertNotIn("dummy-value", result.stderr + result.stdout)
 
     def test_same_row_fragments_only_merge_within_a_line(self):
         from text_hints import merge_lines
@@ -243,7 +279,7 @@ class LocalMeasurementTests(unittest.TestCase):
         neighbor = {"box_px": [30, 22, 40, 30], "line_count": 1}
         self.assertEqual([whole, neighbor], merge_lines([fragment, neighbor], [whole]))
 
-    def test_legacy_settings_never_trigger_a_request(self):
+    def test_local_measurements_ignore_unrelated_settings_and_never_connect(self):
         import json
         import os
         import subprocess
@@ -263,29 +299,29 @@ class LocalMeasurementTests(unittest.TestCase):
             )
             image = work / "single.png"
             Image.new("RGB", (320, 180), "white").save(image)
-            for legacy in (False, True):
-                home = work / str(legacy)
+            for configured in (False, True):
+                home = work / str(configured)
                 home.mkdir()
                 env = dict(os.environ, EDITPPT_CONFIG_HOME=str(home), CODEX_PPT_HOME=str(home),
                            CODEX_AUTH_FILE=str(home / "absent"), ATTEMPT=str(work / "attempt"),
                            PYTHONPATH=str(work))
-                env.pop("PADDLE_OCR_TOKEN", None)
+                env.pop("UNRELATED_SETTING", None)
                 env.pop("OPENAI_API_KEY", None)
-                if legacy:
-                    (home / "config.yaml").write_text("PADDLE_OCR_TOKEN: dormant-value\n")
-                    env["PADDLE_OCR_TOKEN"] = "unused-value"
+                if configured:
+                    (home / "config.yaml").write_text("UNRELATED_SETTING: dormant-value\n")
+                    env["UNRELATED_SETTING"] = "unused-value"
 
                 def cli(*args):
                     result = subprocess.run([sys.executable, str(RUNTIME_DIR / "main.py"), *args],
                                             env=env, text=True, capture_output=True, check=True)
-                    for word in ("PADDLE", "dormant", "unused-value", "ASK THE USER"):
+                    for word in ("UNRELATED_SETTING", "dormant", "unused-value", "ASK THE USER"):
                         self.assertNotIn(word, result.stdout + result.stderr)
                     return result.stdout
 
                 cli("setup")
                 self.assertTrue(json.loads(cli("doctor", "--json"))["text_hints"]["local"])
                 cli("config", "--model", "local-test")
-                if legacy:
+                if configured:
                     self.assertIn("dormant-value", (home / "config.yaml").read_text())
                 run = home / "run"
                 cli("prepare", image, "--job-dir", run, "--image-backend", "builtin-imagegen")
