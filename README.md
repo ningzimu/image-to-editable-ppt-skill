@@ -8,8 +8,6 @@
 
 https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9
 
-![Image to Editable PPT 项目概览](assets/image-to-editable-ppt-promo-poster.png)
-
 ## 赞助
 
 <table>

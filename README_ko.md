@@ -8,8 +8,6 @@
 
 https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9
 
-![Image to Editable PPT 프로젝트 개요](assets/image-to-editable-ppt-promo-poster.png)
-
 ## 스폰서
 
 <table>

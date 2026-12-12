@@ -8,8 +8,6 @@ Stuck with a sharp-looking slide screenshot, a scanned PDF, or an AI-generated i
 
 https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9
 
-![Image to Editable PPT project overview](assets/image-to-editable-ppt-promo-poster.png)
-
 ## Sponsor
 
 <table>
