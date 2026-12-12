@@ -1,6 +1,6 @@
 # Image to Editable PPT Skill 사용 설명서
 
-<video controls playsinline preload="none" width="100%" poster="https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/image-to-editable-ppt-promo-poster.png" aria-label="데모 영상">
+<video controls playsinline preload="none" width="100%" aria-label="데모 영상">
   <source src="https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9" type="video/mp4">
   <a href="https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9">데모 영상</a>
 </video>

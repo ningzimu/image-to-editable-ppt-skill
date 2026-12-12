@@ -4,6 +4,10 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ## Unreleased
 
+### Documentation
+
+- Remove the promotional overview poster image from the Chinese, English, and Korean READMEs and clear the matching demo video poster attribute on the documentation homepages.
+
 ## 0.5.0
 
 ### Improvements
