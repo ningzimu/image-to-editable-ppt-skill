@@ -213,7 +213,7 @@ output/image-to-editable-ppt/{job-id}/        # 单次转换任务目录
     │   ├── assets/                           # 本页拆出的独立图片资产
     │   ├── page.pptx                         # 本页单页 PPTX；record 阶段用于校验和交付性检查
     │   ├── preview.png                       # 本页重建预览图
-    │   ├── split_assets_contact.png          # 本页资产切分检查图
+    │   ├── split_assets_contact.png          # 原图与预览对照，下方逐个展示已使用的分离素材（去重）
     │   ├── manifest.json                     # 本页文本、形状和资产描述；finalize 的权威输入
     │   ├── validation.json                   # 本页校验结果
     │   └── page_result.json                  # 本页产物索引

@@ -213,7 +213,7 @@ output/image-to-editable-ppt/{job-id}/        # 단일 변환 작업 디렉터�
     │   ├── assets/                           # 이 페이지에서 분리한 독립 이미지 에셋
     │   ├── page.pptx                         # 이 페이지의 단일 페이지 PPTX, record 단계의 검증 및 전달 가능성 확인용
     │   ├── preview.png                       # 이 페이지의 재구성 미리보기
-    │   ├── split_assets_contact.png          # 이 페이지의 에셋 분리 확인 이미지
+    │   ├── split_assets_contact.png          # 원본과 미리보기 비교 및 페이지에 사용된 분리 에셋 목록(중복 제외)
     │   ├── manifest.json                     # 페이지의 텍스트, 도형, 에셋 설명, finalize의 기준 입력
     │   ├── validation.json                   # 이 페이지의 검증 결과
     │   └── page_result.json                  # 이 페이지의 산출물 색인

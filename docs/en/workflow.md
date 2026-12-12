@@ -54,7 +54,7 @@ output/image-to-editable-ppt/{job-id}/        # Conversion task directory
     │   ├── assets/                           # Separate image assets extracted from this page
     │   ├── page.pptx                         # Single-slide PPTX for this page
     │   ├── preview.png                       # Reconstruction preview
-    │   ├── split_assets_contact.png          # Contact sheet for inspecting separated assets
+    │   ├── split_assets_contact.png          # Source and preview, followed by each distinct separated asset used on the page
     │   ├── manifest.json                     # Text, shape, and asset descriptions for this page
     │   ├── validation.json                   # Page validation results
     │   └── page_result.json                  # Page output index

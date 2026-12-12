@@ -213,7 +213,7 @@ output/image-to-editable-ppt/{job-id}/        # One conversion job folder
     │   ├── assets/                           # Independent image assets for this page
     │   ├── page.pptx                         # Single-page PPTX used for record-time validation and deliverability checks
     │   ├── preview.png                       # Reconstructed page preview
-    │   ├── split_assets_contact.png          # Asset-splitting inspection image
+    │   ├── split_assets_contact.png          # Source and preview, followed by each distinct separated asset used on the page
     │   ├── manifest.json                     # Text, shape, and asset description; authoritative input for finalize
     │   ├── validation.json                   # Page validation result
     │   └── page_result.json                  # Page artifact index

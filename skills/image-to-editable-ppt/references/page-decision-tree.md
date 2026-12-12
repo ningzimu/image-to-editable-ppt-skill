@@ -121,7 +121,7 @@ An asset sheet is source-faithful separation, not redraw. The generation prompt 
 - Preserve original shapes, strokes, colors, proportions, internal spacing, texture, and visual identity.
 - Use a flat chroma-key background; choose the key color based on the subject colors in `visual_inventory`. This keeps generation compatible with image backends that do not support transparent output; do not require transparent generation first. Keep extraction prompts source-faithful and do not add shadows or effects.
 - Put as many icons and foreground visual objects as practical onto one sparse asset sheet. Create multiple asset sheets only when a single sheet cannot fit all required objects with clear separation.
-- Every object complete, not touching or overlapping other objects, with generous empty space between neighboring objects and sufficient outer padding so `process-sheet` can split each icon/object cleanly.
+- Keep each object whole, including detached strokes, arrowheads and existing shadows that move with it. Leave generous gaps and outer padding so `process-sheet` can separate objects without touching or overlap.
 - Object count and order match `visual_inventory`.
 - Remove ordinary editable text and labels; preserve identity text classified under section 3.1 (such as logo wordmarks). Do not add pseudo-text or watermarks.
 - No whole cards, whole panels, whole charts, or full-page fragments.
@@ -249,7 +249,7 @@ Whoever rebuilds the page checks it once against this list; after a repair, rech
 
 Structure and artifacts:
 
-- `page.pptx` builds from `manifest.json` and opens; `preview.png` exists; `split_assets_contact.png` exists and shows an origin-versus-preview comparison.
+- `page.pptx` builds from `manifest.json` and opens; `preview.png` exists; `split_assets_contact.png` shows the source and preview followed by each distinct placed, separated asset.
 - Every final raster asset has provenance.
 
 Background:
@@ -262,7 +262,7 @@ Background:
 Assets:
 
 - `visual_inventory` covers all non-text visual objects; each has an independent representation unless explicitly recorded as background; no required object is missing or stood in by a low-quality placeholder.
-- Object sources satisfy sections 1-3; compare separated assets with their source identities.
+- Object sources satisfy sections 1-3. Compare each isolated thumbnail with its source object. Adjacent fragments can look complete in the assembled preview. Inspect the full asset when uncertain.
 - Split assets have no fused objects, missing edges, wrong names, fragments, or cross-object shadows; check alpha edges for chroma-key remnants and apply the minor-defect tolerance in "Fix versus Warning".
 
 Text:

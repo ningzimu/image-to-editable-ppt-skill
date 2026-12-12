@@ -8,6 +8,7 @@ image on a flat key color, then convert that key color to alpha.
 from __future__ import annotations
 
 import argparse
+from functools import lru_cache
 from io import BytesIO
 from pathlib import Path
 import re
@@ -201,32 +202,34 @@ def _apply_alpha_to_image(
     width, height = image.size
     transparent = 0
 
+    # Flat keys and repeated ink colors dominate asset sheets. Bound the cache
+    # for photos and keep it local so key settings cannot leak between sheets.
+    @lru_cache(maxsize=4096)
+    def matte(pixel):
+        rgb, alpha = pixel[:3], pixel[3]
+        distance = _channel_distance(rgb, key)
+        key_like = _looks_key_colored(rgb, key, distance)
+        output_alpha = (
+            min(
+                _soft_alpha(distance, transparent_threshold, opaque_threshold),
+                _dominance_alpha(rgb, key),
+            )
+            if soft_matte and key_like
+            else (0 if distance <= tolerance else 255)
+        )
+        output_alpha = int(round(output_alpha * (alpha / 255.0)))
+        if output_alpha <= ALPHA_NOISE_FLOOR:
+            return (0, 0, 0, 0)
+        if spill_cleanup and key_like:
+            rgb = _cleanup_spill(rgb, key, output_alpha)
+        return (*rgb, output_alpha)
+
     for y in range(height):
         for x in range(width):
-            red, green, blue, alpha = pixels[x, y]
-            rgb = (red, green, blue)
-            distance = _channel_distance(rgb, key)
-            key_like = _looks_key_colored(rgb, key, distance)
-            output_alpha = (
-                min(
-                    _soft_alpha(distance, transparent_threshold, opaque_threshold),
-                    _dominance_alpha(rgb, key),
-                )
-                if soft_matte and key_like
-                else (0 if distance <= tolerance else 255)
-            )
-            output_alpha = int(round(output_alpha * (alpha / 255.0)))
-            if 0 < output_alpha <= ALPHA_NOISE_FLOOR:
-                output_alpha = 0
-
-            if output_alpha == 0:
-                pixels[x, y] = (0, 0, 0, 0)
+            result = matte(pixels[x, y])
+            pixels[x, y] = result
+            if result[3] == 0:
                 transparent += 1
-                continue
-
-            if spill_cleanup and key_like:
-                red, green, blue = _cleanup_spill(rgb, key, output_alpha)
-            pixels[x, y] = (red, green, blue, output_alpha)
 
     return transparent
 
@@ -261,22 +264,8 @@ def _encode_image(image, output_format: str) -> bytes:
 
 
 def _alpha_counts(image) -> tuple[int, int, int]:
-    pixels = image.load()
-    width, height = image.size
-    total = 0
-    transparent = 0
-    partial = 0
-
-    for y in range(height):
-        for x in range(width):
-            alpha = pixels[x, y][3]
-            total += 1
-            if alpha == 0:
-                transparent += 1
-            elif alpha < 255:
-                partial += 1
-
-    return total, transparent, partial
+    counts = image.getchannel("A").histogram()
+    return image.width * image.height, counts[0], sum(counts[1:255])
 
 
 def _sample_border_key(image, mode: str) -> Color:

@@ -692,8 +692,8 @@ the reference for text_boxes positions and font sizes.
 
 build renders page.pptx and preview.png from manifest.json with the
 deterministic runtime. validate checks page.pptx against manifest.json
-exactly as `run record` will. contact-sheet writes the origin-versus-preview
-comparison image.
+exactly as `run record` will. contact-sheet compares the source and preview
+and shows the separated assets used on the page.
 """,
         formatter_class=HELP_FORMATTER,
         epilog="""Examples:
@@ -721,7 +721,7 @@ comparison image.
 
     page_contact = page_sub.add_parser(
         "contact-sheet",
-        help="Create the origin-versus-preview contact sheet for a page.",
+        help="Compare the source and preview and inspect separated assets.",
         add_help=False,
     )
     page_contact.add_argument("page_args", nargs=argparse.REMAINDER)

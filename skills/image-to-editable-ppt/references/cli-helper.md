@@ -28,7 +28,7 @@ editppt                         - top-level CLI for setup, run orchestration, im
 |-- page                        - page-local helpers
 |   |-- hints                   - detect and measure text lines for one page directory
 |   |-- build                   - build page.pptx and preview.png from manifest.json
-|   |-- contact-sheet           - create the origin-versus-preview comparison image
+|   |-- contact-sheet           - compare the source and preview and inspect separated assets
 |   `-- validate                - validate page.pptx against manifest.json as run record will
 |-- image                       - generate, edit, import, and process bitmap assets
 |   |-- generate                - create a new image from a text prompt
@@ -173,7 +173,7 @@ Purpose: build `page.pptx` and render `preview.png` from `manifest.json` with th
 editppt page contact-sheet pages/page_001
 ```
 
-Purpose: create `split_assets_contact.png`, the origin-versus-preview comparison image, from `source.png` and `preview.png` in the page directory.
+Purpose: create `split_assets_contact.png` from `source.png` and `preview.png`. If the page manifest lists placed, separated assets, show each file once below the comparison. Use `--manifest` for a custom manifest filename.
 
 ```bash
 editppt page validate pages/page_001 --report pages/page_001/validation.json
