@@ -5,9 +5,7 @@
   <a href="https://github.com/user-attachments/assets/6e60b3a1-4fd9-4225-9a12-ace8f2aa67a9">데모 영상</a>
 </video>
 
-Image to Editable PPT는 이미지, PDF, 이미지 기반 PPT를 **객체 단위로 편집 가능한 PowerPoint**(`.pptx`)로 변환하는 skill입니다. 입력을 페이지별 작업으로 정규화한 다음 `.pptx`로 재구성합니다. 읽을 수 있는 텍스트는 가능한 한 네이티브 텍스트 상자로 복원하고, 단순한 도형은 PowerPoint 도형으로 복원하며, 복잡한 시각 요소는 출처가 기록된 독립 이미지 에셋으로 유지합니다.
-
-![Image to Editable PPT 프로젝트 개요](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/image-to-editable-ppt-overview.png)
+Image to Editable PPT는 이미지, PDF, 이미지 기반 PPT를 **객체 단위로 편집할 수 있는 PowerPoint(`.pptx`)**로 되돌려 주는 skill입니다. 읽을 수 있는 글자는 네이티브 텍스트 상자로, 단순 도형·곡선·일반 표는 네이티브 객체로 복원하고, 사진이나 아이콘 같은 복잡한 시각 요소는 출처가 기록된 독립 이미지로 분리하며, 수식은 LaTeX로 렌더링한 독립 수식 이미지로 제공합니다.
 
 ## 스폰서
 
@@ -24,57 +22,68 @@ Image to Editable PPT는 이미지, PDF, 이미지 기반 PPT를 **객체 단위
 
 ## 문서 읽는 방법
 
-빠르게 시작하려면 [빠른 시작](/ko/quickstart.md)을 먼저 읽어 보세요.
+지금 필요한 내용에 맞춰 바로 해당 페이지로 이동해 보세요.
 
-이 skill이 왜 이렇게 설계되었고 왜 token을 많이 사용하는지 알고 싶다면 [설계 철학](/ko/design.md)을 참고하세요.
-
-설치, 업데이트 또는 타사 이미지 생성 API 설정은 [설치 및 구성](/ko/installation.md)을 참고하세요.
-
-전체 변환 과정과 출력 구조를 이해하려면 [표준 워크플로](/ko/workflow.md)를 참고하세요.
-
-사용 중 문제가 생겼다면 [자주 묻는 질문](/ko/faq.md)을 확인하세요.
-
-## 하위 페이지
-
-- [빠른 시작](/ko/quickstart.md): 처음 사용할 때의 가장 짧은 경로, 예시 명령, 산출물 설명
-- [설계 철학](/ko/design.md): 객체 단위 재구성 원칙, 재구성-자체 점검-수정 사이클, codex-ppt와의 역할 분담
-- [설치 및 구성](/ko/installation.md): 설치 및 업데이트, 실행 권한 권장 사항, 이미지 backend와 타사 API 폴백
-- [표준 워크플로](/ko/workflow.md): 입력 정규화와 페이지 분배부터 페이지별 재구성, 최종 조립과 검증까지의 전체 흐름 및 출력 디렉터리 구조
-- [자주 묻는 질문](/ko/faq.md): token 사용량, 권한 모드, 복원 정확도, agent 지원 등 자주 묻는 문제
-- [예시 프롬프트](/ko/prompts.md): 단일 이미지, 여러 이미지, PDF, 이미지 기반 PPT 변환에 바로 사용할 수 있는 프롬프트
+| 페이지 | 이럴 때 먼저 보세요 | 핵심 내용 |
+| --- | --- | --- |
+| [빠른 시작](/ko/quickstart.md) | 처음 써 보며 1페이지부터 빠르게 돌려보고 싶을 때 | 시작 전 확인 사항, 가장 짧은 실행 방법, 검수 포인트, 결과물 요약 |
+| [설치 및 구성](/ko/installation.md) | 설치·업데이트, 권한 설정, 타사 이미지 API가 필요할 때 | 한 문장/수동 설치 및 업데이트, Codex 전체 액세스 권한, 실행 조건, 이미지 API 설정 |
+| [예시 프롬프트](/ko/prompts.md) | agent에게 바로 복사해 보낼 문장이 필요할 때 | 단일·다중 이미지, PDF, 이미지 기반 PPTX 변환, 품질 점검, 중단 재개, 특정 페이지 수정 |
+| [표준 워크플로](/ko/workflow.md) | 단계별 동작과 생성되는 파일을 자세히 알고 싶을 때 | 전체 변환 절차, 편집 가능한 객체 범위, 출력 폴더 구조, 기능 한계 |
+| [설계 철학](/ko/design.md) | 왜 이렇게 설계했고 토큰을 많이 쓰는지 궁금할 때 | 3단계 객체 재구성, 로컬 측정과 모델 판독 분담, 자체 점검 루프, `codex-ppt`와의 역할 분담 |
+| [자주 묻는 질문](/ko/faq.md) | 한도, 권한, 복원 정밀도, 작업 중단이나 오류를 해결할 때 | 자주 묻는 질문, 기능 경계 안내, 중단 및 실패 문제 해결 순서 |
 
 ## 변환 결과 예시
 
-| 원본 이미지 | 변환 후 편집 가능한 결과 |
-| --- | --- |
-| ![시장 개요 원본](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-market-snapshot.png) | ![시장 개요 변환 결과](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-market-snapshot.png) |
-| ![프로젝트 진행 보고 원본](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-status-report.png) | ![프로젝트 진행 보고 변환 결과](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-status-report.png) |
-| ![신장암 MDT 인포그래픽 원본](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-mdt-kidney-cancer.jpg) | ![신장암 MDT 인포그래픽 변환 결과](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-editable-ppt-result-mdt-kidney-cancer.png) |
+### 사례 1: 멍양 정원 홀 슬라이드 (원본 1장 → 독립 객체 41개)
+
+| 원본 이미지 | 변환된 편집 가능 PPT |
+| :---: | :---: |
+| ![멍양 정원 홀 원본 슬라이드](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-mengyang-garden-hall.jpg) | ![멍양 정원 홀 변환된 편집 가능 PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-mengyang-garden-hall.webp) |
+
+![멍양 정원 홀 요소 분해도 (배경 1, 전경 16, 텍스트 상자 16, 도형 8)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-mengyang-garden-hall.webp)
+
+### 사례 2: 밤의 아름다움 슬라이드 (원본 1장 → 독립 객체 32개)
+
+| 원본 이미지 | 변환된 편집 가능 PPT |
+| :---: | :---: |
+| ![밤의 아름다움 원본 슬라이드](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-night-wonder.webp) | ![밤의 아름다움 변환된 편집 가능 PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-night-wonder.webp) |
+
+![밤의 아름다움 요소 분해도 (배경 1, 전경 8, 텍스트 상자 19, 도형 4)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-night-wonder.webp)
+
+### 사례 3: 투자 플랫폼 인포그래픽 (원본 1장 → 독립 객체 152개)
+
+| 원본 이미지 | 변환된 편집 가능 PPT |
+| :---: | :---: |
+| ![투자 플랫폼 인포그래픽 원본 슬라이드](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-origin-investment-platform.webp) | ![투자 플랫폼 인포그래픽 변환된 편집 가능 PPT](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-result-investment-platform.webp) |
+
+![투자 플랫폼 인포그래픽 요소 분해도 (배경 1, 전경 28, 텍스트 상자 73, 도형 50)](https://raw.githubusercontent.com/ningzimu/image-to-editable-ppt-skill/main/assets/showcase-exploded-investment-platform.webp)
 
 ## 주요 기능
 
-- 단일 이미지, 여러 이미지, 다중 페이지 PDF, 이미지 기반 PPT 등 다양한 입력을 지원하며 모두 편집 가능한 `.pptx`로 출력합니다.
-- 객체 단위 재구성: 텍스트는 네이티브 텍스트 상자, 단순한 도형은 PowerPoint 도형, 복잡한 시각 요소는 독립 이미지 에셋으로 복원해 세 종류를 따로 조정할 수 있습니다.
-- 완전한 네이티브 곡선 경로, 점선 스타일, 끝점 화살표를 지원해 선 전체의 모양과 스타일을 조정할 수 있습니다. 곡선 경로는 데이터 연동 차트와 다릅니다. PowerPoint에서 곡선을 마우스 오른쪽 버튼으로 클릭해 **점 편집**을 선택한 뒤, 끝점이나 꼭짓점을 클릭하고 흰색 조절 핸들을 드래그하면 곡률을 바꿀 수 있습니다.
-- 텍스트 측정은 OCR 키 없이 로컬에서 실행됩니다. 기존 설정으로 원격 OCR이 실행되지 않습니다. 내장 감지기가 겹치는 영역을 분석해 줄 위치, 글자 높이와 크기 그룹을 추정합니다. AI가 원본에서 글자를 직접 읽습니다. 작거나 기울어진 글자와 대비가 낮은 레이블은 누락되거나 합쳐질 수 있으므로 소수점, 단위와 차트 수치를 확인하세요. 모델 호출과 이미지 생성 및 편집은 네트워크를 사용할 수 있습니다.
-- 다중 페이지 병렬 재구성: 다중 페이지 입력은 메인 agent가 page worker/subagent에게 병렬로 분배하고, 단일 페이지 입력은 메인 agent가 같은 재구성 흐름으로 로컬에서 처리합니다.
-- 이미지 생성과 편집은 현재 agent의 내장 `image_gen.imagegen` 도구를 우선 사용합니다. 정해진 폴백 조건을 충족할 때만 `editppt image`를 호출하며, CLI가 Codex OAuth와 OpenAI-compatible API 중 backend를 선택합니다.
-- `.pptx` 입력의 페이지 노트는 번역·요약·수정 없이 출력의 해당 페이지에 그대로 복사됩니다.
-- 페이지 순서가 안정적입니다. 여러 이미지는 제공된 순서대로 페이지를 만들고, PDF와 `.pptx`는 원래 페이지 순서를 유지합니다.
+- **다양한 입력, 안정적인 페이지 순서**: 단일 이미지, 여러 이미지, 다중 페이지 PDF, 이미지 기반 PPT / PPTX를 모두 편집 가능한 `.pptx`로 변환합니다. 여러 이미지는 제공한 순서를, PDF와 `.pptx`는 원본 페이지 순서를 그대로 지킵니다. `.pptx`의 기존 발표자 노트는 번역·수정 없이 해당 페이지에 원문 그대로 복사합니다.
+- **요소 성격에 맞춘 객체 재구성**:
+  - **네이티브 텍스트 상자**: 읽을 수 있는 글자는 네이티브 텍스트 상자로 복원하며 같은 수준의 글자 크기를 자동으로 통일합니다.
+  - **네이티브 도형과 곡선**: 단순 도형과 부드러운 곡선 경로를 네이티브 객체로 만들고 점선 스타일과 끝점 화살표도 지원합니다. PowerPoint에서 곡선을 우클릭해 **점 편집**을 누른 뒤 흰색 조절 핸들을 드래그하면 곡률을 바꿀 수 있습니다(형태 편집만 지원하며 데이터 연동 차트는 아닙니다).
+  - **네이티브 표**: 일반 행·열 표는 편집 가능한 셀, 행·열 비율, 직사각형 셀 병합과 기본 스타일을 갖춘 PowerPoint 네이티브 표로 복원합니다(대각선 머리글과 셀 안 이미지는 아직 미지원).
+  - **독립 이미지와 수식**: 사진, 일러스트, 아이콘, 배지, 손그림 장식과 가려진 복잡한 배경은 출처가 기록된 독립 이미지로 분리합니다(이동과 크기 조절은 자유롭지만 내부 요소 편집은 보장하지 않습니다). 수식은 모델이 LaTeX로 옮겨 적은 뒤 `editppt formula render-latex`로 독립 수식 이미지(SVG 우선, 호환성이 불안정하면 PNG)로 렌더링하며 PowerPoint 네이티브 수식 객체는 아닙니다.
+- **로컬 글자 크기 측정 + 모델 직접 판독**: `editppt prepare`는 OCR 키 없이 로컬에서 `text_hints.json`과 `text_hints.png`를 생성합니다. 내장 측정은 글자가 어디에 있고 얼마나 큰지만 추정하며 문자를 읽지 않습니다. 실제 글자는 모델이 원본을 직접 보고 읽으므로 밀집된 작은 글자·기울어진 글자·대비가 약한 레이블 및 소수점·단위·차트 수치는 꼭 다시 확인해 주세요.
+- **1페이지는 로컬에서, 여러 페이지는 병렬로**: 단일 페이지 입력은 메인 agent가 `editppt run dispatch --local`로 로컬에서 동일 흐름을 직접 처리하고, 다중 페이지 입력은 동시 실행 한도(기본 6)에 맞춰 실제 page worker/subagent에게 병렬로 나눠 맡깁니다. 진행 상태와 해시가 기록되어 중단 후 이어서 실행할 수 있습니다.
+- **이미지 도구 자동 폴백과 명확한 네트워크 경계**: 이미지 생성·편집은 호스트 내장 이미지 도구(예: Codex `image_gen.imagegen`)를 우선 쓰고, 내장 도구가 없거나 오류가 나거나 입력을 읽지 못하거나 유효한 로컬 이미지를 받지 못했을 때만 `editppt image` CLI로 폴백합니다(로컬 Codex OAuth `~/.codex/auth.json` 우선, 그다음 OpenAI 호환 API). `editppt doctor`는 호스트 내장 도구를 감지하지 못하며, 모델 추론과 이미지 처리에는 네트워크가 필요할 수 있어 완전 오프라인 도구는 아닙니다.
 
 ## 중요 안내
 
-**이것은 가벼운 변환기가 아닙니다.** 이 skill은 멀티 agent 협업 복원 흐름을 사용하며, AI가 “재구성 → 자체 점검 → 페이지 내부 수정” 사이클을 여러 번 반복할 수 있어 token 사용량이 큽니다. 10페이지짜리 PPT 하나를 복원하는 데 ChatGPT의 5시간 한도를 모두 사용할 수도 있고, 한 페이지를 복원하는 데 10분 이상 걸릴 수 있습니다. **ChatGPT Pro 사용자에게 권장하며, Plus 사용자는 신중하게 사용하세요.**
-
-**편집 가능성이 꼭 필요하지 않다면 이 skill을 사용하지 마세요.** 더 가벼운 방법은 `gpt-image-2.5-sunburst`의 이미지 편집 기능을 직접 사용해 마음에 들지 않는 PPT 페이지 이미지만 수정하는 것입니다.
-
-**Codex에서는 “전체 액세스 권한” 사용을 권장합니다.** 그렇지 않으면 이미지 생성, 하위 agent 분배 등의 단계가 승인 요청으로 자주 중단될 수 있습니다. 자세한 내용은 [설치 및 구성](/ko/installation.md)을 참고하세요.
-
-이 skill은 글, 보고서, 개요 또는 아이디어에서 새로운 PPT를 직접 만드는 용도가 아닙니다. “PPT 생성”이 목적이라면 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)을 사용하세요.
+- **Codex 전체 액세스 권한 권장**: 변환 작업은 실행 시간이 길고 이미지 호출, 파일 읽기·쓰기, 하위 agent 분배를 자동으로 수행하므로 전체 액세스 권한을 켜지 않으면 승인 대기로 자주 멈출 수 있습니다([설치 및 구성](/ko/installation.md) 참고).
+- **모델 기준**: 시각 이해력과 규칙 준수 능력에 크게 좌우되므로 **`gpt-5.5` 미만 모델에서는 품질을 보장하지 않습니다.**
+- **역할 구분**: 이 skill은 이미 만들어진 시각 페이지를 편집 가능한 PPT로 되살리는 도구입니다. 글·보고서·개요·아이디어에서 새 PPT를 처음부터 만들려면 [codex-ppt-skill](https://github.com/ningzimu/codex-ppt-skill)을 사용해 주세요.
+- **복원 정밀도에 대한 현실적인 기대**: 원본을 100% 똑같이 복제하거나 모든 객체 내부를 무손실 편집할 수 있다고 보장하지 않습니다. 검수할 때는 PPTX 객체 구조, 편집 가능한 텍스트 비율, 소재 출처 기록, 미리보기 비교를 함께 확인하세요.
 
 ## 관련 링크
 
 - GitHub 저장소: https://github.com/ningzimu/image-to-editable-ppt-skill
 - 프로젝트 홈페이지: https://ppt-skill.ningzimu.vip
+- 커뮤니티 지원(Telegram): https://t.me/CodexPPT
 - PPT 생성 skill(자매 프로젝트): https://github.com/ningzimu/codex-ppt-skill
-- 설계 및 조정 경험: [2000 个 GitHub Star 换来的经验：好的 AI Skill 是调出来的，不是写出来的](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q)
+- 두 skill 비교 소개 자료: [skill_duo_intro.pdf](https://github.com/ningzimu/image-to-editable-ppt-skill/blob/main/assets/skill_duo_intro.pdf)
+- 설계 및 조정 이야기(중국어): [2000 个 GitHub Star 换来的经验：好的 AI Skill 是调出来的，不是写出来的](https://mp.weixin.qq.com/s/LaxWBX-nogHPpSxlk-Vs8Q)
+- 라이선스: MIT
