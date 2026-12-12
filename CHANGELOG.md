@@ -6,16 +6,19 @@ Release notes are generated from this file. Keep changelog entries in English.
 
 ### Improvements
 
-- Measure text locally without credentials or uploads. Recover more small labels beside graphics and large titles with overlapping strips at two scales.
+- Remove the remote OCR integration. Text hints now estimate line positions, glyph heights and size groups locally without an OCR key or upload. The model reads the text from the source image. Model inference and image generation or editing may still require network access.
+- Detect small labels beside graphics and large titles more reliably with overlapping strips at two scales.
 - Show each placed, separated asset once below the page comparison to help catch clipped strokes and residual backgrounds.
 - Speed up chroma-key removal on repeated colors with a bounded, per-image cache and histogram-based alpha counts.
 - Shorten page instructions and clarify how to check detached strokes, arrowheads and shadows against the source.
 
 ### Fixes
 
-- Reject unknown CLI configuration arguments without printing their values. Keep unrelated settings intact when updating image configuration.
+- Avoid echoing credentials in errors for unsupported configuration options and malformed YAML. Preserve unrelated settings when updating image configuration.
 
 ### Documentation
+
+- Update the Chinese, English and Korean guides with local image API configuration, editing limits and three examples showing the source, the reconstructed slide and its separate objects.
 
 - Replace the Spire.Presentation sponsor icon with the official e-iceblue logo supplied by the sponsor across all README and documentation languages. (#46)
 
